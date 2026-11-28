@@ -10,6 +10,8 @@ class Scheduler:
 
     def __init__(self, config: Config):
         validate_scheduler_config(config)
+        self.enable_chunked_prefill = getattr(config, "enable_chunked_prefill", True)
+        self.num_partial_prefills = 0
         self.max_num_seqs = config.max_num_seqs
         self.max_num_batched_tokens = config.max_num_batched_tokens
         self.policy = getattr(config, "scheduling_policy", "fcfs")
@@ -68,6 +70,8 @@ class Scheduler:
             threshold = max(threshold, budget // eligible)
 
         def chunk_size(pending):
+            if not self.enable_chunked_prefill:
+                return pending if pending <= budget else 0
             return min(pending, budget, threshold or pending)
 
         def record(seq, count):
@@ -75,11 +79,15 @@ class Scheduler:
             # in TP workers, so derive this from progress, not chunk size.
             seq.is_prefill = seq.num_computed_tokens < seq.num_prompt_tokens or seq.num_pending_tokens > 1
             seq.num_scheduled_tokens = count
+            if seq.is_prefill and count < seq.num_pending_tokens:
+                self.num_partial_prefills += 1
             scheduled_seqs.append(seq)
 
         def allocate_running(seq):
             count = chunk_size(seq.num_pending_tokens)
             seq.num_speculative_tokens = 0
+            if not count:
+                return 0, None
             if (self.speculative_config and seq.num_pending_tokens == 1
                     and seq.num_computed_tokens >= seq.num_prompt_tokens):
                 seq.num_speculative_tokens = min(
@@ -101,6 +109,8 @@ class Scheduler:
         while index < len(self.running) and budget > 0:
             seq = self.running[index]
             count, allocated = allocate_running(seq)
+            if not count:
+                break
             while allocated is None:
                 victim = (max(self.running, key=lambda s: (s.priority, s.seq_id))
                           if self.policy == "priority" else self.running[-1])
@@ -133,6 +143,8 @@ class Scheduler:
             needs_aux = self.speculative_config and self.speculative_config['method'] == 'dspark'
             hits = [] if needs_aux else self.block_manager.get_computed_blocks(seq)
             count = chunk_size(seq.num_tokens - len(hits) * self.block_size)
+            if not count:
+                break
             allocated = self.block_manager.allocate_slots(seq, count, hits,
                 full_sequence_must_fit=self.reserve_full_isl)
             if allocated is None:

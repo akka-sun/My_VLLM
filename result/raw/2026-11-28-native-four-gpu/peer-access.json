@@ -1,0 +1,35 @@
+{
+  "torch": "2.8.0+cu128",
+  "devices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "peer_access": [
+    [
+      null,
+      false,
+      false,
+      false
+    ],
+    [
+      false,
+      null,
+      false,
+      false
+    ],
+    [
+      false,
+      false,
+      null,
+      false
+    ],
+    [
+      false,
+      false,
+      false,
+      null
+    ]
+  ]
+}

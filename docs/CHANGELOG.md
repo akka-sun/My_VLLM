@@ -832,3 +832,13 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 用 vLLM 0.10.2 V1 Triton 在 RTX 4090（24 GiB）上压测 Qwen3-0.6B。以种子 42 固定 256 条 ShareGPT 请求，每条输出 128 token，并发上限 32/64/128。为模拟容量压力，逻辑池从 49,152 缩为 12,288 token，并增加同 KV 数据字节预算的 24,576-token FP8 组。例如并发 128 时，小池 BF16 为 2441.49 token/s、有 128 次抢占。同页数 FP8 为 2188.25 token/s，扩大 FP8 池后为 3591.19 token/s、96 次抢占。缩池产生的是抢占重算，未实现历史 token 淘汰。
 
 验证：15 组均完成 256 条请求，无失败。核对输入和输出 token 数、实际后端与缓存容量、服务端抢占计数差值。原始指标、抽样清单和脚本追加到 [既有 vLLM 报告](../result/vllm-kv-fp8/README.md)，此次未改推理实现。提交标题 `docs: benchmark ShareGPT under KV cache pressure`，目标分支 `origin/main`。
+
+## 2026-11-28：Nano-vLLM 四卡 Chunked Prefill、DP/P/D 与跨卡传输实测
+
+场景：用户指定 Qwen3-14B 文本和 Qwen3-VL-8B-Instruct 图文，两个分块对照均走四卡，用少量真实数据完成指标。新增 `enable_chunked_prefill`，关闭时未计算历史必须完整放入预算，例如待处理 180 token 而剩余仅 120 时延后。原生文本使用 TP4。新增 `VisualEngine` 在四卡分层 SDPA 上切分真实图文输入，保留位置和 DeepStack 对齐，用独立缓存记录 token ready。
+
+`distributed_port` 隔离多个实例；`transfer_float_pages` 按 TP rank 通过共享映射导入/导出。例如 P 的物理页 7 可以映射到 D 的物理页 1。控制组区分逐层/打包和串行/跨批重叠，模型和采样参数相同。另用跨卡连续缓冲区微基准分解 pageable、pinned 及双缓冲耗时。
+
+测试：完整 CUDA pytest 136 项通过。TP4 14B 和四卡分层 8B 图文均完成分块开关对照。14B 的六种 DP/P/D 模式输出哈希一致；分块开关的输出哈希不同，未评估质量等价。逐层 P/D 加重叠从 33.06 到 36.46 token/s；打包单独使用未提速。环境、SLO、传输和容量指标见 [运行结果](../result/运行结果.md)，过程见 [项目优化](../项目优化.md)。
+
+提交标题 `feat: benchmark four-GPU Nano-vLLM scheduling and KV handoff`，目标分支 `origin/main`。

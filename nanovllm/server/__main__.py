@@ -9,6 +9,8 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8000)
     parser.add_argument('--tensor-parallel-size', type=int, default=1)
+    parser.add_argument('--enable-chunked-prefill', action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument('--distributed-port', type=int, default=2333)
     parser.add_argument('--max-model-len', type=int, default=4096)
     parser.add_argument('--max-num-batched-tokens', type=int, default=512)
     parser.add_argument('--max-num-seqs', type=int, default=32)
@@ -31,7 +33,7 @@ def main():
     except ImportError as exc:
         parser.error(f'Install server dependencies with pip install ".[server]": {exc}')
     options = {name:getattr(args, name) for name in (
-        'tensor_parallel_size', 'max_model_len', 'max_num_batched_tokens', 'max_num_seqs',
+        'enable_chunked_prefill', 'distributed_port', 'tensor_parallel_size', 'max_model_len', 'max_num_batched_tokens', 'max_num_seqs',
         'gpu_memory_utilization', 'quantization', 'kv_cache_dtype', 'kv_int8_layers', 'enforce_eager', 'scheduling_policy',
         'long_prefill_token_threshold', 'long_prefill_token_threshold_adaptive',
         'scheduler_reserve_full_isl', 'speculative_config')}

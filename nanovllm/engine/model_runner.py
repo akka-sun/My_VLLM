@@ -23,8 +23,8 @@ class ModelRunner:
         self.rank = rank
         self.event = event
 
-        dist.init_process_group("nccl", "tcp://localhost:2333", world_size=self.world_size, rank=rank)
         torch.cuda.set_device(rank)
+        dist.init_process_group("nccl", f"tcp://127.0.0.1:{config.distributed_port}", world_size=self.world_size, rank=rank)
         default_dtype = torch.get_default_dtype()
         torch.set_default_dtype(hf_config.dtype)
         torch.set_default_device("cuda")
@@ -50,11 +50,11 @@ class ModelRunner:
 
         if self.world_size > 1:
             if rank == 0:
-                self.shm = SharedMemory(name="nanovllm", create=True, size=2**20)
+                self.shm = SharedMemory(name=f"nanovllm-{config.distributed_port}", create=True, size=2**20)
                 dist.barrier()
             else:
                 dist.barrier()
-                self.shm = SharedMemory(name="nanovllm")
+                self.shm = SharedMemory(name=f"nanovllm-{config.distributed_port}")
                 self.loop()
 
     def exit(self):
@@ -173,6 +173,46 @@ class ModelRunner:
                 layers[layer_id].v_cache = cache[1, index]
                 layers[layer_id].k_scale = scales[0, index]
                 layers[layer_id].v_scale = scales[1, index]
+
+    @torch.inference_mode()
+    def transfer_float_pages(self, pages, path, export, packed):
+        """Transfer one TP rank's BF16/FP16 pages through a shared host file."""
+        if self.config.kv_cache_dtype != "auto":
+            raise ValueError("PD benchmark requires an unquantized cache")
+        layers = [module for module in self.model.modules() if hasattr(module, "k_cache")]
+        count = len(pages)
+        device = layers[0].k_cache.device
+        dtype = layers[0].k_cache.dtype
+        shape = (len(layers), 2, count, *layers[0].k_cache.shape[1:])
+        from math import prod
+        host = torch.from_file(f"{path}.{self.rank}", shared=True, size=prod(shape),
+                               dtype=dtype, device="cpu").view(shape)
+        indices = torch.tensor(pages, device=device)
+        if packed:
+            # Stage all layers as one pinned DMA operation, then publish the host file.
+            if export:
+                bundle = torch.stack([torch.stack((layer.k_cache.index_select(0, indices),
+                                                    layer.v_cache.index_select(0, indices))) for layer in layers])
+                pinned = torch.empty(shape, dtype=dtype, device="cpu", pin_memory=True)
+                pinned.copy_(bundle, non_blocking=True)
+                torch.cuda.synchronize(device)
+                host.copy_(pinned)
+            else:
+                bundle = host.pin_memory().to(device, non_blocking=True)
+                for layer, pair in zip(layers, bundle):
+                    layer.k_cache.index_copy_(0, indices, pair[0])
+                    layer.v_cache.index_copy_(0, indices, pair[1])
+        else:
+            for i, layer in enumerate(layers):
+                for kv, cache in enumerate((layer.k_cache, layer.v_cache)):
+                    if export:
+                        host[i, kv].copy_(cache.index_select(0, indices))
+                    else:
+                        cache.index_copy_(0, indices, host[i, kv].to(device))
+        torch.cuda.synchronize(device)
+        # Ack all ranks before the coordinator permits a consumer or unlinks.
+        if self.world_size > 1:
+            dist.barrier(device_ids=[self.rank])
 
     def prepare_block_tables(self, seqs: list[Sequence]):
         max_len = max(len(seq.block_table) for seq in seqs)

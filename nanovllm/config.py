@@ -69,9 +69,15 @@ class Config:
     eos: int = -1
     kvcache_block_size: int = 256
     num_kvcache_blocks: int = -1
+    enable_chunked_prefill: bool = True
+    distributed_port: int = 2333
 
     def __post_init__(self):
         validate_scheduler_config(self)
+        if not isinstance(self.enable_chunked_prefill, bool):
+            raise ValueError("enable_chunked_prefill must be a boolean")
+        if type(self.distributed_port) is not int or not 1024 <= self.distributed_port <= 65535:
+            raise ValueError("distributed_port must be in [1024, 65535]")
         self.speculative_config = validate_speculative_config(self.speculative_config)
         if self.kv_cache_dtype not in ("auto", "int8-reference"):
             raise ValueError("kv_cache_dtype must be 'auto' or 'int8-reference'")
@@ -108,4 +114,6 @@ class Config:
         if self.quantization == "int8" and self.hf_config.dtype not in (torch.float16, torch.bfloat16):
             raise ValueError("W8A16 requires a float16 or bfloat16 model dtype")
         self.max_model_len = min(self.max_model_len, self.hf_config.max_position_embeddings)
+        if not self.enable_chunked_prefill and self.max_num_batched_tokens < self.max_model_len:
+            raise ValueError("disabling chunked prefill requires token budget >= max_model_len for recomputation")
         validate_scheduler_config(self)

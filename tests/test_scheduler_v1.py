@@ -354,3 +354,16 @@ def test_varied_workloads_finish_without_duplicate_outputs_or_block_leaks(monkey
     assert sched.is_finished(), f'workload failed to make progress: seed={seed}'
     assert all(s.completion_token_ids == [7] * s.max_tokens for s in requests)
     assert len(sched.block_manager.free_block_ids) == 4
+
+
+def test_whole_prefill_waits_for_budget_without_splitting():
+    sched = scheduler(budget=300, blocks=16)
+    sched.enable_chunked_prefill = False
+    first = Sequence([1] * 180)
+    second = Sequence([2] * 180)
+    sched.add(first)
+    sched.add(second)
+    batch, prefill = sched.schedule()
+    assert prefill and batch == [first]
+    assert first.num_scheduled_tokens == 180 and second.num_scheduled_tokens == 0
+    assert sched.num_partial_prefills == 0

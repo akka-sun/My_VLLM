@@ -1,0 +1,230 @@
+{
+  "model": "../models/Qwen--Qwen3-14B",
+  "groups": [
+    "0,1",
+    "2,3"
+  ],
+  "input_lengths": [
+    157,
+    59,
+    1501,
+    49,
+    32,
+    44,
+    725,
+    63
+  ],
+  "input_sha256": "6a05e2ff3dfdad8df5c13b965aa3c7f919847a05c8609a46e3600da0870c8750",
+  "output_tokens_per_request": 32,
+  "seed": 42,
+  "results": {
+    "dp1": {
+      "seconds": 7.586035288870335,
+      "output_tokens": 256,
+      "tokens_per_second": 33.7462179190735,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "generation_ms": 1774.6496200561523
+        },
+        {
+          "batch": 1,
+          "generation_ms": 2183.939203619957
+        },
+        {
+          "batch": 2,
+          "generation_ms": 1716.2963449954987
+        },
+        {
+          "batch": 3,
+          "generation_ms": 1909.0383611619473
+        }
+      ]
+    },
+    "dp2": {
+      "seconds": 4.678164727985859,
+      "output_tokens": 256,
+      "tokens_per_second": 54.72231417345119,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "generation_ms": 1795.098502188921
+        },
+        {
+          "batch": 1,
+          "generation_ms": 2574.2799565196037
+        },
+        {
+          "batch": 2,
+          "generation_ms": 1986.6278432309628
+        },
+        {
+          "batch": 3,
+          "generation_ms": 2100.720379501581
+        }
+      ]
+    },
+    "pd-serial": {
+      "seconds": 7.7426165491342545,
+      "output_tokens": 256,
+      "tokens_per_second": 33.06375801712986,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "pages": 2,
+          "prefill_ms": 84.58345755934715,
+          "export_ms": 39.66279700398445,
+          "import_ms": 30.41156381368637,
+          "decode_ms": 1562.1210522949696
+        },
+        {
+          "batch": 1,
+          "pages": 7,
+          "prefill_ms": 526.9392728805542,
+          "export_ms": 108.99212211370468,
+          "import_ms": 62.33123689889908,
+          "decode_ms": 1556.1666376888752
+        },
+        {
+          "batch": 2,
+          "pages": 2,
+          "prefill_ms": 66.40708446502686,
+          "export_ms": 37.168920040130615,
+          "import_ms": 22.75926247239113,
+          "decode_ms": 1561.8800669908524
+        },
+        {
+          "batch": 3,
+          "pages": 4,
+          "prefill_ms": 271.7393934726715,
+          "export_ms": 68.10084730386734,
+          "import_ms": 40.960703045129776,
+          "decode_ms": 1558.5367269814014
+        }
+      ]
+    },
+    "pd-packed": {
+      "seconds": 9.535343986004591,
+      "output_tokens": 256,
+      "tokens_per_second": 26.847484514008254,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "pages": 2,
+          "prefill_ms": 86.50436624884605,
+          "export_ms": 55.71988970041275,
+          "import_ms": 58.424945920705795,
+          "decode_ms": 1917.3473976552486
+        },
+        {
+          "batch": 1,
+          "pages": 7,
+          "prefill_ms": 535.2516360580921,
+          "export_ms": 213.4878970682621,
+          "import_ms": 147.34823256731033,
+          "decode_ms": 1558.9787364006042
+        },
+        {
+          "batch": 2,
+          "pages": 2,
+          "prefill_ms": 68.34472343325615,
+          "export_ms": 22.95548841357231,
+          "import_ms": 30.6314118206501,
+          "decode_ms": 2336.224500089884
+        },
+        {
+          "batch": 3,
+          "pages": 4,
+          "prefill_ms": 273.7605758011341,
+          "export_ms": 95.75380757451057,
+          "import_ms": 100.57840496301651,
+          "decode_ms": 1906.5728820860386
+        }
+      ]
+    },
+    "pd-overlap-pageable": {
+      "seconds": 7.020986769348383,
+      "output_tokens": 256,
+      "tokens_per_second": 36.4621111547486,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "pages": 2,
+          "prefill_ms": 87.6745730638504,
+          "export_ms": 44.38371583819389,
+          "import_ms": 28.466157615184784,
+          "decode_ms": 1871.7886358499527
+        },
+        {
+          "batch": 1,
+          "pages": 7,
+          "prefill_ms": 599.3621610105038,
+          "export_ms": 120.09322270751,
+          "import_ms": 70.68067416548729,
+          "decode_ms": 1571.8838162720203
+        },
+        {
+          "batch": 2,
+          "pages": 2,
+          "prefill_ms": 69.8472373187542,
+          "export_ms": 41.133590042591095,
+          "import_ms": 26.265617460012436,
+          "decode_ms": 1574.028193950653
+        },
+        {
+          "batch": 3,
+          "pages": 4,
+          "prefill_ms": 307.6193258166313,
+          "export_ms": 76.7873153090477,
+          "import_ms": 39.316169917583466,
+          "decode_ms": 1574.9687850475311
+        }
+      ]
+    },
+    "pd-overlap": {
+      "seconds": 8.08448475971818,
+      "output_tokens": 256,
+      "tokens_per_second": 31.665592503253603,
+      "output_sha256": "5e467f746fc5e0be47f1d8cffdd0caabfe699d67358ca3678147874efaff5184",
+      "stages": [
+        {
+          "batch": 0,
+          "pages": 2,
+          "prefill_ms": 87.7978503704071,
+          "export_ms": 26.74306184053421,
+          "import_ms": 31.79963305592537,
+          "decode_ms": 2175.791420042515
+        },
+        {
+          "batch": 1,
+          "pages": 7,
+          "prefill_ms": 611.3531962037086,
+          "export_ms": 67.25211441516876,
+          "import_ms": 71.51274383068085,
+          "decode_ms": 1934.5933012664318
+        },
+        {
+          "batch": 2,
+          "pages": 2,
+          "prefill_ms": 77.6791088283062,
+          "export_ms": 24.837765842676163,
+          "import_ms": 34.77083519101143,
+          "decode_ms": 1623.352836817503
+        },
+        {
+          "batch": 3,
+          "pages": 4,
+          "prefill_ms": 306.7236579954624,
+          "export_ms": 38.99010270833969,
+          "import_ms": 36.737874150276184,
+          "decode_ms": 1914.2230041325092
+        }
+      ]
+    }
+  }
+}
