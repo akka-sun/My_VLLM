@@ -45,7 +45,7 @@ def main():
     parser.add_argument('--gpus', type=int, default=4)
     parser.add_argument('--requests', type=int, default=12)
     parser.add_argument('--concurrency', type=int, default=4)
-    parser.add_argument('--output-tokens', type=int, default=1024)
+    parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     picks = load_prompts(args.model, args.dataset, args.requests)

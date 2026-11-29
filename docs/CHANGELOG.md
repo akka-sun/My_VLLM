@@ -894,3 +894,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 - 在 `AGENTS.md` 固定后续正式评测的 1024-token 上限，进展页注明旧队列暂停。
 
 回归测试先复现第二个 EOS 未结束序列，再验证修复。流式、调度和评测相关 55 项测试通过，Nano-vLLM 单卡 GPU 小样本两条均提前结束。未运行改动后的 14B 全量对照。提交标题 `fix: honor model EOS tokens and cap benchmark decode`，目标分支 `origin/main`。
+
+## 2026-11-29：用 512-token 输出上限重跑四卡评测
+
+将两种 Native SLO 入口的默认输出上限及项目约定从 1024 改为 512。结束旧暂停队列，保留已生成基线，按 `--requests 128 --concurrency 32 --output-tokens 512 --stop-on-eos` 重启五组。新文本基线使用同一聊天模板和 EOS 停止规则，后两组只切换分块或词表缓存。进展页按日志刷新，结果待五组落盘后核对并汇总到原报告。提交标题 `bench: rerun four-GPU SLO with 512-token outputs`，目标分支 `origin/main`。

@@ -159,7 +159,7 @@ def main():
     p.add_argument('--port', type=int, default=2333)
     p.add_argument('--requests', type=int, default=16)
     p.add_argument('--concurrency', type=int, default=8)
-    p.add_argument('--output-tokens', type=int, default=1024)
+    p.add_argument('--output-tokens', type=int, default=512)
     p.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--chat-template', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--seed', type=int, default=42)
