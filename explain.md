@@ -683,3 +683,13 @@ CUDA peer access 表示一张 GPU 能通过有效互连直接访问另一张 GPU
 `VocabParallelEmbedding` 做一次归约，`RowParallelLinear` 在各 rank 计算局部输出后调用 `dist.all_reduce`，`ParallelLMHead` 汇集 logits。以 Qwen3-14B 的一个 BF16 token 为例，行并行层需归约的隐藏向量为 5120 × 2 字节。40 层的 attention 输出和 MLP 输出产生 80 次归约，叠加 embedding 和输出汇集。跨 rank 传输的实际路径由 NCCL 选择，本次日志为 `SHM/direct/direct`，含义是走本机共享主机内存；bootstrap 打印 Socket 不能说明数据走网卡。
 
 vLLM 可在适用拓扑使用自定义 AllReduce，以及按消息和拓扑选择的通信后端。缺少 P2P 时不能靠软件开关获得直接显存访问，仍由 NCCL 等后端选实际通道。跨机器 TP 的同一归约可由 NCCL 经 IB/RoCE 或 Socket 传输，P/D 则可采用 NIXL 等 connector 搬运 KV；本轮仅有单机实测。 [vLLM 自定义 AllReduce](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/device_communicators/custom_all_reduce.py) · [运行结果](result/运行结果.md)
+
+## Qwen3-VL 图文 TP4、分页 KV 和视觉编码
+
+上一版用 Transformers SDPA 在四卡按层分片上执行批量 Decode。合批时，每层将各请求的历史 KV 左填充到同一长度，再组装连续张量并用掩码屏蔽填充。本轮的 `PagedVisualEngine` 接入 Nano-vLLM 原生调度器。每张 GPU 持有各语言层的部分投影权重和 KV heads，四卡共同执行每层。调度器向模型执行器提供本步 token、KV 写入位置、上下文长度和块表。历史 KV 留在各 rank 的分页池中，纯 Decode 直接用 `flash_attn_with_kvcache` 读取页。混合步用变长 FlashAttention 读取整个页表前缀。
+
+例如一条序列有 600 个已缓存 token，块表可以是 `[17, 3, 42]`，每页 256 token。下一 token 写入物理页 42 内的第 88 个零基位置，注意力按块表顺序读取三页，只访问实际有效的历史和当前 token。不同长度的请求仍能同一步执行。
+
+`PagedQwen3VL` 先在 GPU 0 用 Transformers 视觉塔和 SDPA 逐请求编码，广播图像 embedding 和 DeepStack 特征给语言 TP ranks。调度步按输入区间切片，写入相应的视觉占位位置。语言模型使用三轴 M-RoPE，并把 DeepStack 特征加到前几层的对应位置。例如图像 token 跨越分块边界时，两步分别处理各自的视觉 token 区间。请求存续期间可复用已编码的视觉特征。
+
+官方 vLLM 0.11.0 本轮以 `mm_encoder_tp_mode=weights` 运行，可在多模态 worker 中将调度到的同类图像合批，对视觉塔支持 TP 的投影做多卡权重分片，并按多模态哈希管理 encoder cache。随后同样按视觉位置合并 embedding 和注入 DeepStack。两轮没有进行视觉编码单项消融。 [官方模型实现](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/model_executor/models/qwen3_vl.py) · [官方 V1 worker](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/v1/worker/gpu_model_runner.py)
