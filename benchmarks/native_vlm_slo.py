@@ -1,5 +1,6 @@
 """Nano-vLLM step-level VLM experiment over a layer-sharded Qwen3-VL adapter."""
 import argparse
+import gc
 import hashlib
 from io import BytesIO
 import json
@@ -47,27 +48,67 @@ def main():
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument('--backend', choices=('layer-sharded', 'paged-tp'), default='layer-sharded')
+    parser.add_argument('--port', type=int, default=24786)
     parser.add_argument('--batch-decode', action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument('--chunked', choices=('both', 'on', 'off'), default='both')
     args = parser.parse_args()
     picks = load_prompts(args.model, args.dataset, args.requests)
     prompts = [p for p,_ in picks]
-    # Keep both modes on exactly the same model instance and request-local caches.
-    engine = VisualEngine(args.model, False, args.gpus, batch_decode=args.batch_decode)
+    if args.backend == 'paged-tp' and args.batch_decode:
+        parser.error('paged-tp already runs batched Decode')
     chunk_modes = (False, True) if args.chunked == 'both' else (args.chunked == 'on',)
+    reference = None
+    if args.backend == 'layer-sharded':
+        reference = VisualEngine(args.model, False, args.gpus, batch_decode=args.batch_decode)
     for chunked in chunk_modes:
-        engine.chunked = chunked
-        measure(engine, prompts[:2], SimpleNamespace(max_tokens=3), 2)
-        engine.scheduler.num_partial_prefills = 0
-        data = measure(engine, prompts, SimpleNamespace(max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos), args.concurrency)
-        data.update(chunked=chunked, batch_decode=args.batch_decode, model=args.model, dataset=str(args.dataset),
-                    workload_sha256=hashlib.sha256(''.join(x for _,x in picks).encode()).hexdigest(),
-                    device_map=engine.device_map, concurrency=args.concurrency)
-        target=args.output.with_name(f'{args.output.stem}-{"on" if chunked else "off"}.json')
+        if reference is None:
+            from nanovllm.engine.paged_vlm_engine import PagedVisualEngine
+            from nanovllm.sampling_params import SamplingParams
+
+            engine = PagedVisualEngine(
+                args.model, tensor_parallel_size=args.gpus, max_num_seqs=args.concurrency,
+                max_model_len=2048, max_num_batched_tokens=2048, long_prefill_token_threshold=256,
+                enable_chunked_prefill=chunked, enforce_eager=True, distributed_port=args.port,
+                gpu_memory_utilization=.76, kv_cache_max_blocks=1024,
+            )
+            warmup = SamplingParams(temperature=0, max_tokens=3, ignore_eos=True)
+            params = SamplingParams(temperature=0, max_tokens=args.output_tokens,
+                                    ignore_eos=not args.stop_on_eos)
+            metadata = dict(tp=args.gpus, attention_backend='flash_attn', vision_attention_backend='sdpa',
+                            vision_rank=0, kv_block_size=engine.config.kvcache_block_size,
+                            kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=False,
+                            max_num_batched_tokens=engine.config.max_num_batched_tokens,
+                            long_prefill_token_threshold=engine.config.long_prefill_token_threshold,
+                            enforce_eager=True)
+        else:
+            engine = reference
+            engine.chunked = chunked
+            warmup = SimpleNamespace(max_tokens=3)
+            params = SimpleNamespace(max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
+            metadata = dict(device_map=engine.device_map)
+        try:
+            measure(engine, prompts[:2], warmup, 2)
+            engine.scheduler.num_partial_prefills = 0
+            data = measure(engine, prompts, params, args.concurrency)
+        finally:
+            if reference is None:
+                engine.exit()
+                if len(chunk_modes) > 1:
+                    import torch
+                    del engine
+                    gc.collect()
+                    torch.cuda.empty_cache()
+        data.update(chunked=chunked, backend=args.backend, batch_decode=args.batch_decode or reference is None,
+                    model=args.model, dataset=str(args.dataset),
+                    workload_sha256=hashlib.sha256(''.join(x for _, x in picks).encode()).hexdigest(),
+                    concurrency=args.concurrency, **metadata)
+        target = args.output.with_name(f'{args.output.stem}-{"on" if chunked else "off"}.json')
         if len(prompts) >= 64:
             compact_rows(data)
         target.write_text(json.dumps(data, indent=2)+'\n')
-        print({k:v for k,v in data.items() if k not in ('rows','tpot_ms','device_map')}, flush=True)
+        print({k: v for k, v in data.items() if k not in ('rows', 'tpot_ms', 'device_map')}, flush=True)
+
 
 
 if __name__ == '__main__':

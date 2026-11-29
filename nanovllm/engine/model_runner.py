@@ -28,8 +28,17 @@ class ModelRunner:
         default_dtype = torch.get_default_dtype()
         torch.set_default_dtype(hf_config.dtype)
         torch.set_default_device("cuda")
-        self.model = Qwen3ForCausalLM(hf_config, quantization=config.quantization)
-        load_model(self.model, config.model)
+        self.is_visual = hf_config.model_type == "qwen3_vl"
+        if self.is_visual:
+            from nanovllm.models.qwen3_vl_paged import PagedQwen3VL
+            self.model = PagedQwen3VL(hf_config, rank)
+            self.visual_requests = {}
+            self.pending_visual_inputs = {}
+            load_model(self.model, config.model, skip_prefix="model.visual." if rank else None)
+            self.model.eval()
+        else:
+            self.model = Qwen3ForCausalLM(hf_config, quantization=config.quantization)
+            load_model(self.model, config.model)
         self.sampler = Sampler()
         self.drafter = None
         self.draft_cache_reserve = 0
@@ -132,7 +141,7 @@ class ModelRunner:
 
     def allocate_kv_cache(self):
         config = self.config
-        hf_config = config.hf_config
+        hf_config = config.hf_config.text_config if self.is_visual else config.hf_config
         free, total = torch.cuda.mem_get_info()
         used = total - free
         peak = torch.cuda.memory_stats()["allocated_bytes.all.peak"]
@@ -154,6 +163,12 @@ class ModelRunner:
                      * (2 * head_dim * 12 + 32)) if int8_ids else 0
         capacity = int(total * config.gpu_memory_utilization - used - peak + current
                        - self.draft_cache_reserve - workspace) // block_bytes
+        if self.is_visual and self.world_size > 1:
+            # Rank 0 also holds the vision tower. All ranks must share the
+            # smallest capacity because their block tables use identical IDs.
+            slots = torch.tensor(capacity, dtype=torch.int32, device="cuda")
+            dist.all_reduce(slots, op=dist.ReduceOp.MIN)
+            capacity = slots.item()
         config.num_kvcache_blocks = min(capacity, config.kv_cache_max_blocks or capacity)
         if config.num_kvcache_blocks <= 0:
             raise ValueError('No memory remains for target KV; reduce max_num_seqs/max_model_len or draft model size')
@@ -316,13 +331,63 @@ class ModelRunner:
             graph.replay()
             return self.model.compute_logits(graph_vars["outputs"][:bs])
 
-    def run(self, seqs: list[Sequence], is_prefill: bool) -> list[int]:
+    @torch.inference_mode()
+    def prepare_visual_request(self, request_id, axes, indices, offset):
+        features = []
+        if self.rank == 0:
+            image, deepstack = self.model.encode_image(self.pending_visual_inputs.pop(request_id))
+            features = [image, *deepstack]
+        if self.world_size > 1:
+            levels = len(self.config.hf_config.vision_config.deepstack_visual_indexes) + 1
+            shape = (levels, len(indices), self.config.hf_config.text_config.hidden_size)
+            packed = (torch.stack(features) if self.rank == 0 else
+                      torch.empty(shape, device="cuda", dtype=self.config.hf_config.dtype))
+            dist.broadcast(packed, src=0)
+            features = packed.unbind(0)
+        self.visual_requests[request_id] = (axes, indices, offset, features)
+
+    def prepare_visual_batch(self, seqs, visual_ids):
+        from nanovllm.models.qwen3_vl import scheduled_visual_slice
+
+        axes = [[], [], []]
+        rows, slices = [], []
+        cursor = 0
+        for seq, request_id in zip(seqs, visual_ids):
+            start = seq.num_cached_tokens
+            end = start + seq.num_scheduled_tokens
+            if request_id not in self.visual_requests:
+                positions = [list(range(start, end))] * 3
+            else:
+                prompt_positions, indices, offset, features = self.visual_requests[request_id]
+                positions, first, last, destinations = scheduled_visual_slice(
+                    prompt_positions, indices, offset, start, end, cursor)
+                if destinations:
+                    rows.extend(destinations)
+                    slices.append(tuple(feature[first:last] for feature in features))
+            for target, values in zip(axes, positions):
+                target.extend(values)
+            cursor += end - start
+        positions = torch.tensor(axes, dtype=torch.long, device="cuda")
+        indices = torch.tensor(rows, dtype=torch.long, device="cuda") if rows else None
+        features = [torch.cat(parts) for parts in zip(*slices)] if slices else None
+        return positions, indices, features
+
+    @torch.inference_mode()
+    def run(self, seqs: list[Sequence], is_prefill: bool, visual_ids=None, released=(), new_visual=()) -> list[int]:
         if getattr(self, 'drafter', None) is not None and all(seq.block_table for seq in seqs):
             from nanovllm.engine.speculative_runner import run_speculative
             return run_speculative(self, seqs)
         input_ids, positions = self.prepare_prefill(seqs) if is_prefill else self.prepare_decode(seqs)
         sampling_tensors = self.prepare_sample(seqs) if self.rank == 0 else None
-        logits = self.run_model(input_ids, positions, is_prefill)
+        if visual_ids is None:
+            logits = self.run_model(input_ids, positions, is_prefill)
+        else:
+            for request_id in released:
+                self.visual_requests.pop(request_id, None)
+            for request in new_visual:
+                self.prepare_visual_request(*request)
+            positions, rows, features = self.prepare_visual_batch(seqs, visual_ids)
+            logits = self.model.compute_logits(self.model(input_ids, positions, rows, features))
         token_ids = self.sampler(logits, *sampling_tensors).tolist() if self.rank == 0 else None
         if getattr(self, 'drafter', None) is not None:
             self.model.model.aux_hidden_states = None

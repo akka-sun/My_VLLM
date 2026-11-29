@@ -65,7 +65,10 @@ class LLMEngine:
             prompt = self.tokenizer.encode(prompt)
         if not prompt or any(isinstance(t, bool) or not isinstance(t, int) or t < 0 for t in prompt):
             raise ValueError("prompt must contain non-negative integer token IDs")
-        if hasattr(self.tokenizer, "__len__") and max(prompt) >= len(self.tokenizer):
+        vocab_size = getattr(self, "_vocab_size", None)
+        if vocab_size is None and hasattr(self.tokenizer, "__len__"):
+            vocab_size = len(self.tokenizer)
+        if vocab_size is not None and max(prompt) >= vocab_size:
             raise ValueError("prompt contains an out-of-vocabulary token ID")
         if isinstance(sampling_params.max_tokens, bool) or not isinstance(sampling_params.max_tokens, int) or sampling_params.max_tokens < 1:
             raise ValueError("max_tokens must be a positive integer")
@@ -86,6 +89,9 @@ class LLMEngine:
             self.model_runner.call('retain_requests', [s.seq_id for s in self.scheduler.running])
         return aborted
 
+    def run_scheduled(self, seqs, is_prefill):
+        return self.model_runner.call("run", seqs, is_prefill)
+
     def step(self, stream: bool = False):
         seqs, is_prefill = self.scheduler.schedule()
         if not seqs:
@@ -95,7 +101,7 @@ class LLMEngine:
         speculative = getattr(getattr(self, 'config', None), 'speculative_config', None)
         if speculative:
             self.model_runner.call('retain_requests', [s.seq_id for s in self.scheduler.running])
-        token_ids = self.model_runner.call("run", seqs, is_prefill)
+        token_ids = self.run_scheduled(seqs, is_prefill)
         self.scheduler.postprocess(seqs, token_ids, is_prefill)
         if speculative:
             self.model_runner.call('retain_requests', [s.seq_id for s in self.scheduler.running])

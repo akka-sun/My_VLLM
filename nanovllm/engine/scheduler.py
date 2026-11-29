@@ -22,7 +22,10 @@ class Scheduler:
         self.num_preemptions = 0
         self.eos_ids = frozenset((config.eos,) if isinstance(config.eos, int) else config.eos or ())
         self.block_size = config.kvcache_block_size
-        self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
+        is_visual = getattr(getattr(config, "hf_config", None), "model_type", None) == "qwen3_vl"
+        # Token IDs alone do not distinguish images represented by the same placeholders.
+        self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size,
+                                          enable_prefix_caching=not is_visual)
         self.waiting: deque[Sequence] = deque()
         self.running: deque[Sequence] = deque()
 

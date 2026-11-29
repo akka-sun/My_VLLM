@@ -113,7 +113,14 @@ class Config:
             raise ValueError("speculative decoding currently supports Qwen3 targets only")
         if self.quantization == "int8" and self.hf_config.dtype not in (torch.float16, torch.bfloat16):
             raise ValueError("W8A16 requires a float16 or bfloat16 model dtype")
-        self.max_model_len = min(self.max_model_len, self.hf_config.max_position_embeddings)
+        text_config = self.hf_config
+        if getattr(self.hf_config, "model_type", None) == "qwen3_vl":
+            text_config = self.hf_config.text_config
+            if self.quantization or self.kv_cache_dtype != "auto":
+                raise ValueError("paged Qwen3-VL currently requires unquantized weights and KV")
+            self.hf_config.dtype = text_config.dtype
+            self.enforce_eager = True
+        self.max_model_len = min(self.max_model_len, text_config.max_position_embeddings)
         if not self.enable_chunked_prefill and self.max_num_batched_tokens < self.max_model_len:
             raise ValueError("disabling chunked prefill requires token budget >= max_model_len for recomputation")
         validate_scheduler_config(self)

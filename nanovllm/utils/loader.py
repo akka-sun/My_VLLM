@@ -9,7 +9,7 @@ def default_weight_loader(param: nn.Parameter, loaded_weight: torch.Tensor):
     param.data.copy_(loaded_weight)
 
 
-def load_model(model: nn.Module, path: str):
+def load_model(model: nn.Module, path: str, *, skip_prefix: str | None = None):
     packed_modules_mapping = getattr(model, "packed_modules_mapping", {})
     files = sorted(glob(os.path.join(path, "*.safetensors")))
     if not files:
@@ -17,6 +17,8 @@ def load_model(model: nn.Module, path: str):
     for file in files:
         with safe_open(file, "pt", "cpu") as f:
             for weight_name in f.keys():
+                if skip_prefix is not None and weight_name.startswith(skip_prefix):
+                    continue
                 for k in packed_modules_mapping:
                     if k in weight_name:
                         v, shard_id = packed_modules_mapping[k]

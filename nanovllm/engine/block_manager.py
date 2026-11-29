@@ -25,10 +25,11 @@ class Block:
 
 class BlockManager:
 
-    def __init__(self, num_blocks: int, block_size: int):
+    def __init__(self, num_blocks: int, block_size: int, *, enable_prefix_caching=True):
         if num_blocks < 1 or block_size < 1:
             raise ValueError("KV cache block count and size must be positive")
         self.block_size = block_size
+        self.enable_prefix_caching = enable_prefix_caching
         self.blocks: list[Block] = [Block(i) for i in range(num_blocks)]
         self.hash_to_block_id: dict[int, int] = dict()
         self.free_block_ids: deque[int] = deque(range(num_blocks))
@@ -63,6 +64,8 @@ class BlockManager:
         This is an advisory lookup; allocate_slots pins these pages atomically
         before evicting anything from the free-page LRU.
         """
+        if not self.enable_prefix_caching:
+            return []
         h = -1
         hits = []
         for i in range((seq.num_tokens - 1) // self.block_size):
@@ -139,6 +142,8 @@ class BlockManager:
         seq.block_table.clear()
 
     def hash_blocks(self, seq: Sequence):
+        if not self.enable_prefix_caching:
+            return
         start = seq.num_cached_tokens // self.block_size
         end = (seq.num_cached_tokens + seq.num_scheduled_tokens) // self.block_size
         if start == end: return

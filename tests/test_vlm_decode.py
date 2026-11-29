@@ -56,3 +56,29 @@ def test_batched_sdpa_matches_serial_for_unequal_contexts():
             for actual_layer, expected_layer in zip(request.cache.layers, expected_cache.layers):
                 torch.testing.assert_close(actual_layer.keys, expected_layer.keys)
                 torch.testing.assert_close(actual_layer.values, expected_layer.values)
+
+
+def test_paged_visual_positions_cover_chunk_and_decode():
+    from nanovllm.models.qwen3_vl import scheduled_visual_slice
+
+    positions = [[0, 1, 2, 2, 3], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4]]
+    axes, first, last, destinations = scheduled_visual_slice(
+        positions, [2, 3], 0, start=3, end=7, batch_start=10,
+    )
+    assert axes == [[2, 3, 5, 6], [3, 4, 5, 6], [3, 4, 5, 6]]
+    assert (first, last, destinations) == (1, 2, [10])
+
+
+def test_visual_requests_do_not_share_pages_by_placeholder_tokens():
+    from nanovllm.engine.block_manager import BlockManager
+    from nanovllm.engine.sequence import Sequence
+
+    manager = BlockManager(4, Sequence.block_size, enable_prefix_caching=False)
+    prompt = [151655] * (Sequence.block_size + 1)
+    first = Sequence(prompt)
+    first.num_scheduled_tokens = Sequence.block_size
+    assert manager.allocate_slots(first, first.num_scheduled_tokens) is not None
+    manager.hash_blocks(first)
+    second = Sequence(prompt)
+    assert manager.get_computed_blocks(second) == []
+    assert manager.hash_to_block_id == {}

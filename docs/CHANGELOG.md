@@ -920,3 +920,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 `VisualEngine.decode_batch` 在保留请求独立 Cache 的前提下，共用语言前向和 token 回传。比如历史长度 2 和 4 的请求共用长度 5 的注意力输入，短请求左侧两格屏蔽，各请求使用自身位置并保存长度 3 和 5 的有效 KV。用 `--batch-decode` 开启，`--chunked` 可选单个模式做对照。串行保持默认，因四卡 BF16 开关两侧输出哈希有差异。
 
 四张 RTX 4090、128 条 TextVQA、并发 32、512-token 上限。分块关 969.08→120.28 秒，分块开 956.13→140.09 秒。不同上下文长度的 CPU 单元测试对比了逐条与批量的隐藏状态和 KV，相关 9 项及 CUDA 环境完整 141 项通过。未跑回答质量评估。记录见 [运行结果](../result/运行结果.md) 和 [项目优化](../项目优化.md)。提交标题 `feat: batch layer-sharded visual decoding`，目标分支 `origin/main`。
+
+## 2026-11-29：图文语言 TP4、分页 KV 和 FlashAttention
+
+参考官方 vLLM 的 Qwen3-VL 特征合并和 DeepStack，新增本项目 `PagedQwen3VL` 和 `PagedVisualEngine`。视觉塔在 GPU 0 编码后广播特征，语言主干沿用已有 TP 线性层、调度预算和块表。例子：若图像 token 跨过 256-token 分块边界，`scheduled_visual_slice` 对当前区间选择匹配的三轴位置、视觉 embedding 和后续 DeepStack 切片。不同图片使用相同占位 ID 时禁用文本前缀复用。语言前向在 `torch.inference_mode()` 执行，避免梯度缓冲。
+
+实测同批 128 条 TextVQA、并发 32、输出上限 512、四张 RTX 4090 和固定 1024 个 KV 页。分块关闭 69.44 秒、220.51 token/s，开启 58.66 秒、255.97 token/s，无 KV 抢占。两组输出哈希不同，未测回答质量。初次同进程复用时，开启组只有 219 页，最终用独立进程重跑开启组以匹配页数。CPU 测试覆盖视觉切片和前缀隔离，四卡冒烟通过，完整套件 143 项通过。提交标题 `feat: add paged tensor-parallel Qwen3-VL inference`，目标分支 `origin/main`。

@@ -40,3 +40,14 @@ class Qwen3VLAdapter:
         answer = tokens[0, inputs.input_ids.shape[1]:]
         return {'text': self.processor.decode(answer, skip_special_tokens=True),
                 'output_tokens': answer.numel()}
+
+
+def scheduled_visual_slice(positions, visual_indices, offset, start, end, batch_start):
+    from bisect import bisect_left
+
+    continuation = [i + offset for i in range(max(start, len(positions[0])), end)]
+    axes = [axis[start:end] + continuation for axis in positions]
+    first = bisect_left(visual_indices, start)
+    last = bisect_left(visual_indices, end, lo=first)
+    destinations = [batch_start + i - start for i in visual_indices[first:last]]
+    return axes, first, last, destinations
