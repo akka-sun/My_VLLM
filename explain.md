@@ -675,3 +675,11 @@ vLLM 的权重量化依量化格式、硬件和后端选择专用算子，例如
 选择粒度有几种。 [KIVI](https://arxiv.org/abs/2402.02750) 为最近的残留窗口保留高精度，较早的 KV 分组做 2-bit 量化。 [KVQuant](https://arxiv.org/abs/2401.18079) 则把异常值与主体分开处理，以较高精度保存异常值。两者针对不同的误差来源。
 
 本项目第一版按层选择。 `Config.kv_int8_layers` 接收零基层号，`ModelRunner.allocate_kv_cache` 分配独立的浮点池和 INT8 池，但两组层沿用同一份逻辑页表。例如 `--kv-int8-layers {7..20}` 让 Qwen3-0.6B 的中间 14 层用 INT8，首尾各 7 层继续走原来的浮点分页注意力。量化层仍使用先按页还原、再调用 FlashAttention 的参考路径。选择首尾层只是一种待验证的策略，当前没有质量数据证明这些层更敏感。
+
+## CUDA Peer Access、NUMA 和 TP 通信
+
+CUDA peer access 表示一张 GPU 能通过有效互连直接访问另一张 GPU 的显存。PCIe 或 NVLink 描述物理连接，CUDA 探测才说明当前驱动、设备和平台是否允许该访问。NUMA 表示 CPU 与主机内存分组，访问本地和远端内存的路径可能不同。拓扑 `NODE` 是同一 NUMA 节点内跨 PCIe 主桥，`SYS` 还经过节点间互连。
+
+`VocabParallelEmbedding` 做一次归约，`RowParallelLinear` 在各 rank 计算局部输出后调用 `dist.all_reduce`，`ParallelLMHead` 汇集 logits。以 Qwen3-14B 的一个 BF16 token 为例，行并行层需归约的隐藏向量为 5120 × 2 字节。40 层的 attention 输出和 MLP 输出产生 80 次归约，叠加 embedding 和输出汇集。跨 rank 传输的实际路径由 NCCL 选择，本次日志为 `SHM/direct/direct`，含义是走本机共享主机内存；bootstrap 打印 Socket 不能说明数据走网卡。
+
+vLLM 可在适用拓扑使用自定义 AllReduce，以及按消息和拓扑选择的通信后端。缺少 P2P 时不能靠软件开关获得直接显存访问，仍由 NCCL 等后端选实际通道。跨机器 TP 的同一归约可由 NCCL 经 IB/RoCE 或 Socket 传输，P/D 则可采用 NIXL 等 connector 搬运 KV；本轮仅有单机实测。 [vLLM 自定义 AllReduce](https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/distributed/device_communicators/custom_all_reduce.py) · [运行结果](result/运行结果.md)

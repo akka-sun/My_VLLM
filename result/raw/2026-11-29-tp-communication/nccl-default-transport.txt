@@ -1,0 +1,11 @@
+NCCL INFO Channel 00 : 0[0] -> 1[1] via SHM/direct/direct
+NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+NCCL INFO Channel 00 : 1[1] -> 2[2] via SHM/direct/direct
+NCCL INFO Channel 00 : 2[2] -> 3[3] via SHM/direct/direct
+NCCL INFO Channel 00 : 3[3] -> 0[0] via SHM/direct/direct
+NCCL INFO Channel 01 : 0[0] -> 1[1] via SHM/direct/direct
+NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+NCCL INFO Channel 01 : 1[1] -> 2[2] via SHM/direct/direct
+NCCL INFO Channel 01 : 2[2] -> 3[3] via SHM/direct/direct
+NCCL INFO Channel 01 : 3[3] -> 0[0] via SHM/direct/direct
+NCCL INFO NCCL version 2.27.3+cuda12.9

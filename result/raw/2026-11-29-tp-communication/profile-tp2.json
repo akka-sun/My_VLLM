@@ -1,0 +1,316 @@
+{
+  "metadata": {
+    "model": "../models/Qwen--Qwen3-14B",
+    "tp": 2,
+    "torch": "2.8.0+cu128",
+    "eager": true,
+    "gpu_names": [
+      "NVIDIA GeForce RTX 4090",
+      "NVIDIA GeForce RTX 4090"
+    ],
+    "peer_access": [
+      [
+        null,
+        false
+      ],
+      [
+        false,
+        null
+      ]
+    ]
+  },
+  "results": {
+    "decode-b1": {
+      "batch": 1,
+      "input_tokens": 128,
+      "phase": "decode",
+      "wall_ms": [
+        68.30574758350849,
+        67.37601850181818,
+        67.16256029903889,
+        68.00208240747452,
+        68.22334229946136
+      ],
+      "median_wall_ms": 68.00208240747452,
+      "rank0_profile": {
+        "other": {
+          "sum_ms": 3.329187,
+          "calls": 2427,
+          "top_kernels": [
+            [
+              "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+              659.2339999999978
+            ],
+            [
+              "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              607.9249999999996
+            ],
+            [
+              "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+              355.22499999999997
+            ]
+          ]
+        },
+        "nccl": {
+          "sum_ms": 25.167588,
+          "calls": 82,
+          "top_kernels": [
+            [
+              "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+              25150.244999999995
+            ],
+            [
+              "ncclDevKernel_SendRecv(ncclDevKernelArgsStorage<4096ul>)",
+              17.343
+            ]
+          ]
+        },
+        "gemm": {
+          "sum_ms": 15.010568,
+          "calls": 161,
+          "top_kernels": [
+            [
+              "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, false, true, true, false, 7, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>)",
+              12128.662000000004
+            ],
+            [
+              "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, false, true, true, false, 6, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>)",
+              2881.9060000000018
+            ]
+          ]
+        },
+        "attention": {
+          "sum_ms": 0.36053199999999996,
+          "calls": 80,
+          "top_kernels": [
+            [
+              "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, false, true, false>(flash::Flash_fwd_params)",
+              263.2880000000001
+            ],
+            [
+              "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 128, 4, cutlass::bfloat16_t> >, 4, 1, true>(flash::Flash_fwd_params)",
+              97.24400000000004
+            ]
+          ]
+        }
+      }
+    },
+    "decode-b8": {
+      "batch": 8,
+      "input_tokens": 128,
+      "phase": "decode",
+      "wall_ms": [
+        86.20316628366709,
+        86.75046171993017,
+        88.7914840131998,
+        89.2452746629715,
+        89.0233451500535
+      ],
+      "median_wall_ms": 88.7914840131998,
+      "rank0_profile": {
+        "other": {
+          "sum_ms": 3.861408,
+          "calls": 2427,
+          "top_kernels": [
+            [
+              "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+              679.749000000001
+            ],
+            [
+              "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+              569.2620000000002
+            ],
+            [
+              "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              506.27599999999944
+            ]
+          ]
+        },
+        "nccl": {
+          "sum_ms": 40.060738,
+          "calls": 82,
+          "top_kernels": [
+            [
+              "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+              39968.48499999997
+            ],
+            [
+              "ncclDevKernel_SendRecv(ncclDevKernelArgsStorage<4096ul>)",
+              92.253
+            ]
+          ]
+        },
+        "gemm": {
+          "sum_ms": 15.447225,
+          "calls": 161,
+          "top_kernels": [
+            [
+              "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8>(cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8::Params)",
+              15447.225000000002
+            ]
+          ]
+        },
+        "attention": {
+          "sum_ms": 0.413586,
+          "calls": 80,
+          "top_kernels": [
+            [
+              "void flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 128, 4, cutlass::bfloat16_t> >, false, false, false, false, true, false, true, false>(flash::Flash_fwd_params)",
+              312.05600000000015
+            ],
+            [
+              "void flash::flash_fwd_splitkv_combine_kernel<Flash_fwd_kernel_traits<128, 64, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 128, 4, cutlass::bfloat16_t> >, 4, 1, true>(flash::Flash_fwd_params)",
+              101.53000000000006
+            ]
+          ]
+        }
+      }
+    },
+    "prefill-256": {
+      "batch": 1,
+      "input_tokens": 256,
+      "phase": "prefill",
+      "wall_ms": [
+        92.87989512085915,
+        89.17590696364641,
+        91.40045195817947,
+        94.73566431552172,
+        94.11791898310184
+      ],
+      "median_wall_ms": 92.87989512085915,
+      "rank0_profile": {
+        "other": {
+          "sum_ms": 6.567952,
+          "calls": 2430,
+          "top_kernels": [
+            [
+              "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+              1120.3510000000012
+            ],
+            [
+              "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              1012.381
+            ],
+            [
+              "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+              817.1939999999997
+            ]
+          ]
+        },
+        "nccl": {
+          "sum_ms": 42.786877999999994,
+          "calls": 82,
+          "top_kernels": [
+            [
+              "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+              42768.18999999999
+            ],
+            [
+              "ncclDevKernel_SendRecv(ncclDevKernelArgsStorage<4096ul>)",
+              18.688
+            ]
+          ]
+        },
+        "gemm": {
+          "sum_ms": 25.733995999999998,
+          "calls": 161,
+          "top_kernels": [
+            [
+              "ampere_bf16_s1688gemm_bf16_128x64_sliced1x2_ldg8_f2f_tn",
+              12922.302999999996
+            ],
+            [
+              "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+              6452.594999999998
+            ],
+            [
+              "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_64x64_32x6_tn_align8::Params)",
+              3166.4780000000005
+            ]
+          ]
+        },
+        "attention": {
+          "sum_ms": 0.41397,
+          "calls": 40,
+          "top_kernels": [
+            [
+              "void flash::flash_fwd_kernel<Flash_fwd_kernel_traits<128, 64, 64, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t> >, false, true, false, false, false, true, false, false>(flash::Flash_fwd_params)",
+              413.9699999999999
+            ]
+          ]
+        }
+      }
+    },
+    "prefill-1501": {
+      "batch": 1,
+      "input_tokens": 1501,
+      "phase": "prefill",
+      "wall_ms": [
+        332.85767305642366,
+        334.73916072398424,
+        334.2118440195918,
+        333.676534704864,
+        334.3580160290003
+      ],
+      "median_wall_ms": 334.2118440195918,
+      "rank0_profile": {
+        "other": {
+          "sum_ms": 29.064021,
+          "calls": 2430,
+          "top_kernels": [
+            [
+              "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              5690.341999999999
+            ],
+            [
+              "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<float>, std::array<char*, 3ul>)",
+              5135.832000000003
+            ],
+            [
+              "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+              3929.3629999999976
+            ]
+          ]
+        },
+        "nccl": {
+          "sum_ms": 169.342816,
+          "calls": 82,
+          "top_kernels": [
+            [
+              "ncclDevKernel_AllReduce_Sum_bf16_RING_LL(ncclDevKernelArgsStorage<4096ul>)",
+              169316.577
+            ],
+            [
+              "ncclDevKernel_SendRecv(ncclDevKernelArgsStorage<4096ul>)",
+              26.239
+            ]
+          ]
+        },
+        "gemm": {
+          "sum_ms": 125.48151,
+          "calls": 161,
+          "top_kernels": [
+            [
+              "ampere_bf16_s1688gemm_bf16_64x128_sliced1x2_ldg8_f2f_tn",
+              124666.812
+            ],
+            [
+              "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __nv_bfloat16, __nv_bfloat16, __nv_bfloat16, float, false, true, true, false, 7, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16 const>, cublasGemvTensorStridedBatched<__nv_bfloat16>, float>)",
+              814.698
+            ]
+          ]
+        },
+        "attention": {
+          "sum_ms": 4.733665,
+          "calls": 40,
+          "top_kernels": [
+            [
+              "void flash::flash_fwd_kernel<Flash_fwd_kernel_traits<128, 64, 64, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<128, 64, 64, 4, cutlass::bfloat16_t> >, false, true, false, false, false, true, false, false>(flash::Flash_fwd_params)",
+              4733.664999999999
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

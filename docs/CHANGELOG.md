@@ -842,3 +842,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 测试：完整 CUDA pytest 136 项通过。TP4 14B 和四卡分层 8B 图文均完成分块开关对照。14B 的六种 DP/P/D 模式输出哈希一致；分块开关的输出哈希不同，未评估质量等价。逐层 P/D 加重叠从 33.06 到 36.46 token/s；打包单独使用未提速。环境、SLO、传输和容量指标见 [运行结果](../result/运行结果.md)，过程见 [项目优化](../项目优化.md)。
 
 提交标题 `feat: benchmark four-GPU Nano-vLLM scheduling and KV handoff`，目标分支 `origin/main`。
+
+## 2026-11-29：补测 CUDA 通信算子、调度长尾与请求准入
+
+用户要求区分 PCIe、NUMA 与实际 TP 通信路径并测量瓶颈。新增 `tp_profile.py` 以 Torch Profiler 汇总 rank 0 NCCL、GEMM、注意力 kernel，`nccl_payload.py` 独立测 BF16 hidden-state AllReduce。例如 1501-token Prefill 从 TP2 到 TP4，GEMM 减少约 62 ms，NCCL 增加约 42 ms；实测为 SHM。新增 `native_slo.py --trace-steps` 关联混合步和 ITL，通过仅在评测中缓存词表长度做准入 A/B。结果追加到 [运行结果](../result/运行结果.md)，保留实测环境和单轮限制。CUDA 测试 136 项通过，未更改生产 tokenizer 校验。提交标题 `bench: profile Nano-vLLM tensor-parallel communication`，目标分支 `origin/main`。
