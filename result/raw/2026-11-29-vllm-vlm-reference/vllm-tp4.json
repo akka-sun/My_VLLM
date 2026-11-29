@@ -1,0 +1,1187 @@
+{
+  "vllm_version": "0.11.0",
+  "dataset": "../datasets/textvqa/data/validation-00000-of-00003.parquet",
+  "requests": 128,
+  "concurrency": 32,
+  "output_cap": 512,
+  "engine_args": {
+    "model": "../models/Qwen--Qwen3-VL-8B-Instruct",
+    "tensor_parallel_size": 4,
+    "dtype": "bfloat16",
+    "enforce_eager": true,
+    "max_model_len": 2048,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 32,
+    "enable_chunked_prefill": true,
+    "enable_prefix_caching": false,
+    "disable_custom_all_reduce": true,
+    "gpu_memory_utilization": 0.85,
+    "limit_mm_per_prompt": {
+      "image": 1
+    }
+  },
+  "steps": 804,
+  "seconds": 56.24686186667532,
+  "rows": [
+    {
+      "input_tokens": 690,
+      "submit": 7.202848792076111e-06,
+      "admission_end": 0.017292169854044914,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 125,
+      "ttft_ms": 147.1773600205779
+    },
+    {
+      "input_tokens": 690,
+      "submit": 0.017300806008279324,
+      "admission_end": 0.02319394424557686,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 3,
+      "ttft_ms": 239.17413596063852
+    },
+    {
+      "input_tokens": 1041,
+      "submit": 0.29725071508437395,
+      "admission_end": 0.33821861539036036,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1041,
+      "output_tokens": 242,
+      "ttft_ms": 755.6704543530941
+    },
+    {
+      "input_tokens": 594,
+      "submit": 0.3382216189056635,
+      "admission_end": 0.3541360143572092,
+      "finish_reason": "stop",
+      "actual_input_tokens": 594,
+      "output_tokens": 170,
+      "ttft_ms": 714.6995505318046
+    },
+    {
+      "input_tokens": 597,
+      "submit": 0.3541390998288989,
+      "admission_end": 0.35839283652603626,
+      "finish_reason": "stop",
+      "actual_input_tokens": 597,
+      "output_tokens": 55,
+      "ttft_ms": 1311.0492201521993
+    },
+    {
+      "input_tokens": 691,
+      "submit": 0.35839567705988884,
+      "admission_end": 0.3743729582056403,
+      "finish_reason": "stop",
+      "actual_input_tokens": 691,
+      "output_tokens": 81,
+      "ttft_ms": 1306.7926429212093
+    },
+    {
+      "input_tokens": 751,
+      "submit": 0.3743754271417856,
+      "admission_end": 0.39324341155588627,
+      "finish_reason": "stop",
+      "actual_input_tokens": 751,
+      "output_tokens": 240,
+      "ttft_ms": 1290.8128928393126
+    },
+    {
+      "input_tokens": 753,
+      "submit": 0.3932462288066745,
+      "admission_end": 0.39824103843420744,
+      "finish_reason": "stop",
+      "actual_input_tokens": 753,
+      "output_tokens": 261,
+      "ttft_ms": 2055.7848745957017
+    },
+    {
+      "input_tokens": 692,
+      "submit": 0.39824417512863874,
+      "admission_end": 0.41542899422347546,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 310,
+      "ttft_ms": 2050.7869282737374
+    },
+    {
+      "input_tokens": 687,
+      "submit": 0.4154324596747756,
+      "admission_end": 0.4369108248502016,
+      "finish_reason": "stop",
+      "actual_input_tokens": 687,
+      "output_tokens": 79,
+      "ttft_ms": 2033.5986437276006
+    },
+    {
+      "input_tokens": 689,
+      "submit": 0.436913562938571,
+      "admission_end": 0.5146168218925595,
+      "finish_reason": "stop",
+      "actual_input_tokens": 689,
+      "output_tokens": 101,
+      "ttft_ms": 2639.5625984296203
+    },
+    {
+      "input_tokens": 788,
+      "submit": 0.5146198943257332,
+      "admission_end": 0.5277648409828544,
+      "finish_reason": "stop",
+      "actual_input_tokens": 788,
+      "output_tokens": 107,
+      "ttft_ms": 2561.856267042458
+    },
+    {
+      "input_tokens": 695,
+      "submit": 0.5277677653357387,
+      "admission_end": 0.5812726439908147,
+      "finish_reason": "stop",
+      "actual_input_tokens": 695,
+      "output_tokens": 49,
+      "ttft_ms": 2548.7083960324526
+    },
+    {
+      "input_tokens": 692,
+      "submit": 0.5812771702185273,
+      "admission_end": 0.5906401956453919,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 61,
+      "ttft_ms": 2954.7810973599553
+    },
+    {
+      "input_tokens": 784,
+      "submit": 0.5906436899676919,
+      "admission_end": 0.6053289603441954,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 43,
+      "ttft_ms": 2945.4145776107907
+    },
+    {
+      "input_tokens": 787,
+      "submit": 0.6053316835314035,
+      "admission_end": 0.6106913331896067,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 42,
+      "ttft_ms": 3747.794517315924
+    },
+    {
+      "input_tokens": 691,
+      "submit": 0.6106939502060413,
+      "admission_end": 0.6274782568216324,
+      "finish_reason": "stop",
+      "actual_input_tokens": 691,
+      "output_tokens": 149,
+      "ttft_ms": 3742.4322506412864
+    },
+    {
+      "input_tokens": 691,
+      "submit": 0.6274827048182487,
+      "admission_end": 0.6454287962988019,
+      "finish_reason": "stop",
+      "actual_input_tokens": 691,
+      "output_tokens": 84,
+      "ttft_ms": 3725.643496029079
+    },
+    {
+      "input_tokens": 1044,
+      "submit": 0.6454314747825265,
+      "admission_end": 0.6622333256527781,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1044,
+      "output_tokens": 154,
+      "ttft_ms": 4206.536449491978
+    },
+    {
+      "input_tokens": 1044,
+      "submit": 0.6622369084507227,
+      "admission_end": 0.6686337469145656,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1044,
+      "output_tokens": 132,
+      "ttft_ms": 4189.7310158237815
+    },
+    {
+      "input_tokens": 787,
+      "submit": 0.6686363583430648,
+      "admission_end": 0.6858478812500834,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 195,
+      "ttft_ms": 4881.585801020265
+    },
+    {
+      "input_tokens": 784,
+      "submit": 0.6858504991978407,
+      "admission_end": 0.6984779080376029,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 59,
+      "ttft_ms": 4864.371660165489
+    },
+    {
+      "input_tokens": 787,
+      "submit": 0.6984805399551988,
+      "admission_end": 0.7119739139452577,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 166,
+      "ttft_ms": 4851.741619408131
+    },
+    {
+      "input_tokens": 786,
+      "submit": 0.7119778227061033,
+      "admission_end": 0.7171405227854848,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 89,
+      "ttft_ms": 5287.169392220676
+    },
+    {
+      "input_tokens": 792,
+      "submit": 0.717143390327692,
+      "admission_end": 0.7288658721372485,
+      "finish_reason": "stop",
+      "actual_input_tokens": 792,
+      "output_tokens": 55,
+      "ttft_ms": 5282.003824599087
+    },
+    {
+      "input_tokens": 787,
+      "submit": 0.7288684481754899,
+      "admission_end": 0.7341068238019943,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 53,
+      "ttft_ms": 5914.393492974341
+    },
+    {
+      "input_tokens": 853,
+      "submit": 0.73410973418504,
+      "admission_end": 0.7540658013895154,
+      "finish_reason": "stop",
+      "actual_input_tokens": 853,
+      "output_tokens": 58,
+      "ttft_ms": 5909.152206964791
+    },
+    {
+      "input_tokens": 848,
+      "submit": 0.754068473353982,
+      "admission_end": 0.7594202430918813,
+      "finish_reason": "stop",
+      "actual_input_tokens": 848,
+      "output_tokens": 195,
+      "ttft_ms": 5889.193467795849
+    },
+    {
+      "input_tokens": 784,
+      "submit": 0.759422468021512,
+      "admission_end": 0.7710442645475268,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 117,
+      "ttft_ms": 6348.394561558962
+    },
+    {
+      "input_tokens": 786,
+      "submit": 0.7710464671254158,
+      "admission_end": 0.7761817323043942,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 56,
+      "ttft_ms": 6336.770562455058
+    },
+    {
+      "input_tokens": 690,
+      "submit": 0.7761842543259263,
+      "admission_end": 0.7950073406100273,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 121,
+      "ttft_ms": 6977.299383841455
+    },
+    {
+      "input_tokens": 1009,
+      "submit": 0.795010101981461,
+      "admission_end": 0.8193621719256043,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1009,
+      "output_tokens": 2,
+      "ttft_ms": 6958.47353618592
+    },
+    {
+      "input_tokens": 783,
+      "submit": 0.8197099911049008,
+      "admission_end": 0.8326666746288538,
+      "finish_reason": "stop",
+      "actual_input_tokens": 783,
+      "output_tokens": 47,
+      "ttft_ms": 6933.77364706248
+    },
+    {
+      "input_tokens": 591,
+      "submit": 7.797842427156866,
+      "admission_end": 7.813406348228455,
+      "finish_reason": "stop",
+      "actual_input_tokens": 591,
+      "output_tokens": 42,
+      "ttft_ms": 285.25702375918627
+    },
+    {
+      "input_tokens": 594,
+      "submit": 9.394266006536782,
+      "admission_end": 9.400019963271916,
+      "finish_reason": "stop",
+      "actual_input_tokens": 594,
+      "output_tokens": 120,
+      "ttft_ms": 153.02445366978645
+    },
+    {
+      "input_tokens": 692,
+      "submit": 9.40002295281738,
+      "admission_end": 9.434324964880943,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 43,
+      "ttft_ms": 408.6489612236619
+    },
+    {
+      "input_tokens": 726,
+      "submit": 9.886946666054428,
+      "admission_end": 9.920372310094535,
+      "finish_reason": "stop",
+      "actual_input_tokens": 726,
+      "output_tokens": 158,
+      "ttft_ms": 358.3199642598629
+    },
+    {
+      "input_tokens": 719,
+      "submit": 10.28614566102624,
+      "admission_end": 10.318683301098645,
+      "finish_reason": "stop",
+      "actual_input_tokens": 719,
+      "output_tokens": 57,
+      "ttft_ms": 428.86484041810036
+    },
+    {
+      "input_tokens": 722,
+      "submit": 10.318686820566654,
+      "admission_end": 10.323983148671687,
+      "finish_reason": "stop",
+      "actual_input_tokens": 722,
+      "output_tokens": 141,
+      "ttft_ms": 396.32368087768555
+    },
+    {
+      "input_tokens": 695,
+      "submit": 10.715067591518164,
+      "admission_end": 10.732402515597641,
+      "finish_reason": "stop",
+      "actual_input_tokens": 695,
+      "output_tokens": 50,
+      "ttft_ms": 306.58246017992496
+    },
+    {
+      "input_tokens": 692,
+      "submit": 11.100641252472997,
+      "admission_end": 11.106477421708405,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 73,
+      "ttft_ms": 159.90476123988628
+    },
+    {
+      "input_tokens": 789,
+      "submit": 11.148027860559523,
+      "admission_end": 11.160072295926511,
+      "finish_reason": "stop",
+      "actual_input_tokens": 789,
+      "output_tokens": 220,
+      "ttft_ms": 414.2307322472334
+    },
+    {
+      "input_tokens": 790,
+      "submit": 11.562318691052496,
+      "admission_end": 11.5686250384897,
+      "finish_reason": "stop",
+      "actual_input_tokens": 790,
+      "output_tokens": 82,
+      "ttft_ms": 173.09321276843548
+    },
+    {
+      "input_tokens": 497,
+      "submit": 11.608923182822764,
+      "admission_end": 11.618241819553077,
+      "finish_reason": "stop",
+      "actual_input_tokens": 497,
+      "output_tokens": 139,
+      "ttft_ms": 411.09920758754015
+    },
+    {
+      "input_tokens": 498,
+      "submit": 11.618244568817317,
+      "admission_end": 11.621959483250976,
+      "finish_reason": "stop",
+      "actual_input_tokens": 498,
+      "output_tokens": 159,
+      "ttft_ms": 401.7778215929866
+    },
+    {
+      "input_tokens": 785,
+      "submit": 11.735469920560718,
+      "admission_end": 11.805294683203101,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 62,
+      "ttft_ms": 575.6357377395034
+    },
+    {
+      "input_tokens": 785,
+      "submit": 12.78761437162757,
+      "admission_end": 12.802225805819035,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 143,
+      "ttft_ms": 343.9869424328208
+    },
+    {
+      "input_tokens": 787,
+      "submit": 12.841463442891836,
+      "admission_end": 12.847868612036109,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 113,
+      "ttft_ms": 413.9223266392946
+    },
+    {
+      "input_tokens": 786,
+      "submit": 13.451390834525228,
+      "admission_end": 13.47322034649551,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 109,
+      "ttft_ms": 360.0367270410061
+    },
+    {
+      "input_tokens": 785,
+      "submit": 13.851591783575714,
+      "admission_end": 13.86275367345661,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 128,
+      "ttft_ms": 166.29543900489807
+    },
+    {
+      "input_tokens": 786,
+      "submit": 14.138701053336263,
+      "admission_end": 14.161142760887742,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 90,
+      "ttft_ms": 332.4655443429947
+    },
+    {
+      "input_tokens": 916,
+      "submit": 14.671214202418923,
+      "admission_end": 14.704305096529424,
+      "finish_reason": "stop",
+      "actual_input_tokens": 916,
+      "output_tokens": 154,
+      "ttft_ms": 426.26458313316107
+    },
+    {
+      "input_tokens": 917,
+      "submit": 15.178058085031807,
+      "admission_end": 15.195748980157077,
+      "finish_reason": "stop",
+      "actual_input_tokens": 917,
+      "output_tokens": 68,
+      "ttft_ms": 191.00433494895697
+    },
+    {
+      "input_tokens": 692,
+      "submit": 15.222504870034754,
+      "admission_end": 15.237839263863862,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 112,
+      "ttft_ms": 413.8012854382396
+    },
+    {
+      "input_tokens": 689,
+      "submit": 15.716541637666523,
+      "admission_end": 15.726858370006084,
+      "finish_reason": "stop",
+      "actual_input_tokens": 689,
+      "output_tokens": 146,
+      "ttft_ms": 157.18966536223888
+    },
+    {
+      "input_tokens": 1043,
+      "submit": 16.03393563721329,
+      "admission_end": 16.062620227225125,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1043,
+      "output_tokens": 85,
+      "ttft_ms": 470.2101852744818
+    },
+    {
+      "input_tokens": 755,
+      "submit": 16.662856869399548,
+      "admission_end": 16.68666623905301,
+      "finish_reason": "stop",
+      "actual_input_tokens": 755,
+      "output_tokens": 116,
+      "ttft_ms": 348.4015502035618
+    },
+    {
+      "input_tokens": 758,
+      "submit": 17.051217121072114,
+      "admission_end": 17.061849956400692,
+      "finish_reason": "stop",
+      "actual_input_tokens": 758,
+      "output_tokens": 174,
+      "ttft_ms": 163.4399499744177
+    },
+    {
+      "input_tokens": 785,
+      "submit": 17.214739188551903,
+      "admission_end": 17.236433987505734,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 147,
+      "ttft_ms": 337.725562043488
+    },
+    {
+      "input_tokens": 784,
+      "submit": 17.63187976181507,
+      "admission_end": 17.638569180853665,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 62,
+      "ttft_ms": 168.31336077302694
+    },
+    {
+      "input_tokens": 784,
+      "submit": 17.800251283682883,
+      "admission_end": 17.815615171566606,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 247,
+      "ttft_ms": 334.321160800755
+    },
+    {
+      "input_tokens": 787,
+      "submit": 18.459759860299528,
+      "admission_end": 18.46616035979241,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 131,
+      "ttft_ms": 166.9652033597231
+    },
+    {
+      "input_tokens": 818,
+      "submit": 18.791665758937597,
+      "admission_end": 18.828980503603816,
+      "finish_reason": "stop",
+      "actual_input_tokens": 818,
+      "output_tokens": 109,
+      "ttft_ms": 396.75634168088436
+    },
+    {
+      "input_tokens": 786,
+      "submit": 19.308112383820117,
+      "admission_end": 19.331451265141368,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 68,
+      "ttft_ms": 343.16417668014765
+    },
+    {
+      "input_tokens": 792,
+      "submit": 19.88490296434611,
+      "admission_end": 19.891098100692034,
+      "finish_reason": "stop",
+      "actual_input_tokens": 792,
+      "output_tokens": 103,
+      "ttft_ms": 171.54262494295835
+    },
+    {
+      "input_tokens": 1042,
+      "submit": 20.05648380331695,
+      "admission_end": 20.07562495302409,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1042,
+      "output_tokens": 242,
+      "ttft_ms": 425.892042927444
+    },
+    {
+      "input_tokens": 1045,
+      "submit": 20.52350915595889,
+      "admission_end": 20.54678093548864,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1045,
+      "output_tokens": 119,
+      "ttft_ms": 213.37667293846607
+    },
+    {
+      "input_tokens": 687,
+      "submit": 20.855814685113728,
+      "admission_end": 20.887717903591692,
+      "finish_reason": "stop",
+      "actual_input_tokens": 687,
+      "output_tokens": 145,
+      "ttft_ms": 315.5956668779254
+    },
+    {
+      "input_tokens": 689,
+      "submit": 21.488193973898888,
+      "admission_end": 21.49552285671234,
+      "finish_reason": "stop",
+      "actual_input_tokens": 689,
+      "output_tokens": 201,
+      "ttft_ms": 153.91420852392912
+    },
+    {
+      "input_tokens": 783,
+      "submit": 21.876925776712596,
+      "admission_end": 21.893392375670373,
+      "finish_reason": "stop",
+      "actual_input_tokens": 783,
+      "output_tokens": 203,
+      "ttft_ms": 342.7595365792513
+    },
+    {
+      "input_tokens": 788,
+      "submit": 22.219730610959232,
+      "admission_end": 22.230732048861682,
+      "finish_reason": "stop",
+      "actual_input_tokens": 788,
+      "output_tokens": 78,
+      "ttft_ms": 357.1776784956455
+    },
+    {
+      "input_tokens": 784,
+      "submit": 22.265096066519618,
+      "admission_end": 22.292142535559833,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 138,
+      "ttft_ms": 742.4090979620814
+    },
+    {
+      "input_tokens": 787,
+      "submit": 22.29214714281261,
+      "admission_end": 22.323985850438476,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 74,
+      "ttft_ms": 715.3580216690898
+    },
+    {
+      "input_tokens": 787,
+      "submit": 23.048472268506885,
+      "admission_end": 23.05456973798573,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 78,
+      "ttft_ms": 162.7506436780095
+    },
+    {
+      "input_tokens": 794,
+      "submit": 23.211331446655095,
+      "admission_end": 23.243223570287228,
+      "finish_reason": "stop",
+      "actual_input_tokens": 794,
+      "output_tokens": 137,
+      "ttft_ms": 382.5687048956752
+    },
+    {
+      "input_tokens": 528,
+      "submit": 23.293089924380183,
+      "admission_end": 23.373460365459323,
+      "finish_reason": "stop",
+      "actual_input_tokens": 528,
+      "output_tokens": 127,
+      "ttft_ms": 536.7620028555393
+    },
+    {
+      "input_tokens": 784,
+      "submit": 23.594002136029303,
+      "admission_end": 23.679041909985244,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 122,
+      "ttft_ms": 539.3638843670487
+    },
+    {
+      "input_tokens": 785,
+      "submit": 24.251391427591443,
+      "admission_end": 24.278429796919227,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 61,
+      "ttft_ms": 340.4496666043997
+    },
+    {
+      "input_tokens": 592,
+      "submit": 24.871563254855573,
+      "admission_end": 24.905314972624183,
+      "finish_reason": "stop",
+      "actual_input_tokens": 592,
+      "output_tokens": 46,
+      "ttft_ms": 280.92922177165747
+    },
+    {
+      "input_tokens": 594,
+      "submit": 25.152578777633607,
+      "admission_end": 25.162584122270346,
+      "finish_reason": "stop",
+      "actual_input_tokens": 594,
+      "output_tokens": 70,
+      "ttft_ms": 138.95645830780268
+    },
+    {
+      "input_tokens": 690,
+      "submit": 25.291614196263254,
+      "admission_end": 25.33055443316698,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 77,
+      "ttft_ms": 463.1119044497609
+    },
+    {
+      "input_tokens": 696,
+      "submit": 25.336480548605323,
+      "admission_end": 25.340647416189313,
+      "finish_reason": "stop",
+      "actual_input_tokens": 696,
+      "output_tokens": 66,
+      "ttft_ms": 418.24555210769176
+    },
+    {
+      "input_tokens": 786,
+      "submit": 25.79471202660352,
+      "admission_end": 25.8201699052006,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 62,
+      "ttft_ms": 336.5308390930295
+    },
+    {
+      "input_tokens": 787,
+      "submit": 26.524202859029174,
+      "admission_end": 26.535439101979136,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 102,
+      "ttft_ms": 165.48406705260277
+    },
+    {
+      "input_tokens": 785,
+      "submit": 26.566848527640104,
+      "admission_end": 26.590108927339315,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 487,
+      "ttft_ms": 427.1741295233369
+    },
+    {
+      "input_tokens": 790,
+      "submit": 26.9941148981452,
+      "admission_end": 27.00523301679641,
+      "finish_reason": "stop",
+      "actual_input_tokens": 790,
+      "output_tokens": 139,
+      "ttft_ms": 167.50618442893028
+    },
+    {
+      "input_tokens": 784,
+      "submit": 27.711895930580795,
+      "admission_end": 27.738250861875713,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 141,
+      "ttft_ms": 341.66696295142174
+    },
+    {
+      "input_tokens": 789,
+      "submit": 27.757104481570423,
+      "admission_end": 27.767136647365987,
+      "finish_reason": "stop",
+      "actual_input_tokens": 789,
+      "output_tokens": 106,
+      "ttft_ms": 416.63295682519674
+    },
+    {
+      "input_tokens": 786,
+      "submit": 28.17381556984037,
+      "admission_end": 28.197418805211782,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 121,
+      "ttft_ms": 339.9937702342868
+    },
+    {
+      "input_tokens": 787,
+      "submit": 28.513925020582974,
+      "admission_end": 28.524864472448826,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 87,
+      "ttft_ms": 162.67175879329443
+    },
+    {
+      "input_tokens": 687,
+      "submit": 28.71480610501021,
+      "admission_end": 28.74866897240281,
+      "finish_reason": "stop",
+      "actual_input_tokens": 687,
+      "output_tokens": 119,
+      "ttft_ms": 354.8163343220949
+    },
+    {
+      "input_tokens": 792,
+      "submit": 29.109091660939157,
+      "admission_end": 29.14121112599969,
+      "finish_reason": "stop",
+      "actual_input_tokens": 792,
+      "output_tokens": 68,
+      "ttft_ms": 399.704004637897
+    },
+    {
+      "input_tokens": 793,
+      "submit": 29.195951890200377,
+      "admission_end": 29.221950930543244,
+      "finish_reason": "stop",
+      "actual_input_tokens": 793,
+      "output_tokens": 98,
+      "ttft_ms": 832.8014370054007
+    },
+    {
+      "input_tokens": 1011,
+      "submit": 29.221958336420357,
+      "admission_end": 29.27687682490796,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1011,
+      "output_tokens": 87,
+      "ttft_ms": 806.7949907854199
+    },
+    {
+      "input_tokens": 1010,
+      "submit": 30.068359550088644,
+      "admission_end": 30.081125614233315,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1010,
+      "output_tokens": 117,
+      "ttft_ms": 201.32522098720074
+    },
+    {
+      "input_tokens": 691,
+      "submit": 30.31276553682983,
+      "admission_end": 30.3459329046309,
+      "finish_reason": "stop",
+      "actual_input_tokens": 691,
+      "output_tokens": 59,
+      "ttft_ms": 659.6485087648034
+    },
+    {
+      "input_tokens": 754,
+      "submit": 30.345935865305364,
+      "admission_end": 30.365858853794634,
+      "finish_reason": "stop",
+      "actual_input_tokens": 754,
+      "output_tokens": 135,
+      "ttft_ms": 626.4781802892685
+    },
+    {
+      "input_tokens": 758,
+      "submit": 30.36717603635043,
+      "admission_end": 30.372039604000747,
+      "finish_reason": "stop",
+      "actual_input_tokens": 758,
+      "output_tokens": 94,
+      "ttft_ms": 646.4918218553066
+    },
+    {
+      "input_tokens": 690,
+      "submit": 31.01374831330031,
+      "admission_end": 31.044465960934758,
+      "finish_reason": "length",
+      "actual_input_tokens": 690,
+      "output_tokens": 512,
+      "ttft_ms": 351.58435348421335
+    },
+    {
+      "input_tokens": 690,
+      "submit": 31.57167331967503,
+      "admission_end": 31.585219128988683,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 286,
+      "ttft_ms": 153.16583774983883
+    },
+    {
+      "input_tokens": 792,
+      "submit": 31.61344303190708,
+      "admission_end": 31.63081489223987,
+      "finish_reason": "stop",
+      "actual_input_tokens": 792,
+      "output_tokens": 90,
+      "ttft_ms": 518.057893961668
+    },
+    {
+      "input_tokens": 783,
+      "submit": 31.630817941389978,
+      "admission_end": 31.63725804630667,
+      "finish_reason": "stop",
+      "actual_input_tokens": 783,
+      "output_tokens": 157,
+      "ttft_ms": 500.6829844787717
+    },
+    {
+      "input_tokens": 688,
+      "submit": 31.724912540987134,
+      "admission_end": 31.78853031154722,
+      "finish_reason": "stop",
+      "actual_input_tokens": 688,
+      "output_tokens": 99,
+      "ttft_ms": 670.3418213874102
+    },
+    {
+      "input_tokens": 690,
+      "submit": 32.71349845267832,
+      "admission_end": 32.71924649551511,
+      "finish_reason": "stop",
+      "actual_input_tokens": 690,
+      "output_tokens": 62,
+      "ttft_ms": 160.38010641932487
+    },
+    {
+      "input_tokens": 657,
+      "submit": 32.75691617466509,
+      "admission_end": 32.77334946021438,
+      "finish_reason": "stop",
+      "actual_input_tokens": 657,
+      "output_tokens": 68,
+      "ttft_ms": 376.531052403152
+    },
+    {
+      "input_tokens": 820,
+      "submit": 33.331957038491964,
+      "admission_end": 33.366250757128,
+      "finish_reason": "stop",
+      "actual_input_tokens": 820,
+      "output_tokens": 106,
+      "ttft_ms": 350.72796046733856
+    },
+    {
+      "input_tokens": 821,
+      "submit": 34.078093491494656,
+      "admission_end": 34.085160681046546,
+      "finish_reason": "stop",
+      "actual_input_tokens": 821,
+      "output_tokens": 95,
+      "ttft_ms": 171.28145694732666
+    },
+    {
+      "input_tokens": 785,
+      "submit": 34.40874629281461,
+      "admission_end": 34.43836081400514,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 90,
+      "ttft_ms": 378.3207908272743
+    },
+    {
+      "input_tokens": 1042,
+      "submit": 34.83407137636095,
+      "admission_end": 34.85982969030738,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1042,
+      "output_tokens": 68,
+      "ttft_ms": 437.98612896353006
+    },
+    {
+      "input_tokens": 1043,
+      "submit": 35.36529063619673,
+      "admission_end": 35.3884149370715,
+      "finish_reason": "stop",
+      "actual_input_tokens": 1043,
+      "output_tokens": 85,
+      "ttft_ms": 207.5372440740466
+    },
+    {
+      "input_tokens": 784,
+      "submit": 35.615641879849136,
+      "admission_end": 35.646124152466655,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 162,
+      "ttft_ms": 354.5437352731824
+    },
+    {
+      "input_tokens": 785,
+      "submit": 35.66994254756719,
+      "admission_end": 35.72544747591019,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 101,
+      "ttft_ms": 611.4743165671825
+    },
+    {
+      "input_tokens": 689,
+      "submit": 35.97029851656407,
+      "admission_end": 36.07762760203332,
+      "finish_reason": "stop",
+      "actual_input_tokens": 689,
+      "output_tokens": 58,
+      "ttft_ms": 577.9891032725573
+    },
+    {
+      "input_tokens": 692,
+      "submit": 36.28151770029217,
+      "admission_end": 36.292368333786726,
+      "finish_reason": "stop",
+      "actual_input_tokens": 692,
+      "output_tokens": 187,
+      "ttft_ms": 387.80017103999853
+    },
+    {
+      "input_tokens": 658,
+      "submit": 36.96993356384337,
+      "admission_end": 37.00444873608649,
+      "finish_reason": "stop",
+      "actual_input_tokens": 658,
+      "output_tokens": 72,
+      "ttft_ms": 314.7820243611932
+    },
+    {
+      "input_tokens": 658,
+      "submit": 37.5722112134099,
+      "admission_end": 37.58230245113373,
+      "finish_reason": "stop",
+      "actual_input_tokens": 658,
+      "output_tokens": 80,
+      "ttft_ms": 148.08567520231009
+    },
+    {
+      "input_tokens": 657,
+      "submit": 37.842411438934505,
+      "admission_end": 37.870353917591274,
+      "finish_reason": "stop",
+      "actual_input_tokens": 657,
+      "output_tokens": 247,
+      "ttft_ms": 336.4275936037302
+    },
+    {
+      "input_tokens": 788,
+      "submit": 37.88868788257241,
+      "admission_end": 37.97964675631374,
+      "finish_reason": "stop",
+      "actual_input_tokens": 788,
+      "output_tokens": 125,
+      "ttft_ms": 585.4239361360669
+    },
+    {
+      "input_tokens": 784,
+      "submit": 38.597139943391085,
+      "admission_end": 38.62554473988712,
+      "finish_reason": "stop",
+      "actual_input_tokens": 784,
+      "output_tokens": 210,
+      "ttft_ms": 479.94484566152096
+    },
+    {
+      "input_tokens": 785,
+      "submit": 38.63897137902677,
+      "admission_end": 38.645892940461636,
+      "finish_reason": "stop",
+      "actual_input_tokens": 785,
+      "output_tokens": 162,
+      "ttft_ms": 438.11341002583504
+    },
+    {
+      "input_tokens": 783,
+      "submit": 39.1266416516155,
+      "admission_end": 39.15001155808568,
+      "finish_reason": "stop",
+      "actual_input_tokens": 783,
+      "output_tokens": 123,
+      "ttft_ms": 340.8092185854912
+    },
+    {
+      "input_tokens": 787,
+      "submit": 39.68680541217327,
+      "admission_end": 39.698522636666894,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 96,
+      "ttft_ms": 519.029320217669
+    },
+    {
+      "input_tokens": 787,
+      "submit": 39.69852861110121,
+      "admission_end": 39.71711314190179,
+      "finish_reason": "stop",
+      "actual_input_tokens": 787,
+      "output_tokens": 62,
+      "ttft_ms": 507.3061212897301
+    },
+    {
+      "input_tokens": 786,
+      "submit": 39.7406638013199,
+      "admission_end": 39.745048221200705,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 100,
+      "ttft_ms": 607.1200286969543
+    },
+    {
+      "input_tokens": 786,
+      "submit": 40.205934731289744,
+      "admission_end": 40.23407255113125,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 84,
+      "ttft_ms": 440.8841533586383
+    },
+    {
+      "input_tokens": 786,
+      "submit": 40.68768406752497,
+      "admission_end": 40.70084856636822,
+      "finish_reason": "stop",
+      "actual_input_tokens": 786,
+      "output_tokens": 163,
+      "ttft_ms": 188.372902572155
+    },
+    {
+      "input_tokens": 723,
+      "submit": 40.73360615596175,
+      "admission_end": 40.7742602173239,
+      "finish_reason": "stop",
+      "actual_input_tokens": 723,
+      "output_tokens": 64,
+      "ttft_ms": 421.51271644979715
+    },
+    {
+      "input_tokens": 719,
+      "submit": 41.23890736885369,
+      "admission_end": 41.25008914247155,
+      "finish_reason": "stop",
+      "actual_input_tokens": 719,
+      "output_tokens": 71,
+      "ttft_ms": 164.70044665038586
+    }
+  ],
+  "output_tokens": 15243,
+  "output_tokens_per_second": 271.00178559527865,
+  "ttft_p95_ms": 5909.152206964791,
+  "itl_p99_ms": 519.9576616287231,
+  "tpot_p95_ms": 132.5453635639487,
+  "requests_at_cap": 1,
+  "workload_sha256": "048f6a6cbfac94f57c0f5280a5741117d2d22fd59d4a7e03fc3f8ea9c12db032",
+  "output_sha256": "4458f62f57f572a27deac25e717d8a51164a2298db38d15c8ef0dbb615689cac"
+}
