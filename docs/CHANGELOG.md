@@ -862,3 +862,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 用户确认后续请求评测统一使用每组 512 条、并发上限 32，已写入 `AGENTS.md`。取消前一队列，重新安排四卡对照。文本以 `--no-chunked` 为基线，开启分块后再仅切换 `--cache-tokenizer-length`。例如后两组使用完全相同的 ShareGPT 请求序列。图文以同一批 512 条 TextVQA 请求对比分块开关。相关环境和结果追加到 [运行结果](../result/运行结果.md)。
 
 提交标题 `bench: compare four-GPU chunking and tokenizer length caching`，目标分支 `origin/main`。
+
+## 2026-11-29：记录四卡评测请求进展
+
+在 `result/四卡评测运行进展.md` 登记五组各 512 条的进度快照，并在结果索引加入入口。组内每完成 32 条写一条进度日志，例如未出现 `32/512` 日志时标记「尚未确认完成数」，组结束后以 JSON 的 `requests` 为准。核对了旧队列退出、当前文本基线进程在运行、其余组尚未启动和相应目录未生成结果 JSON。
+
+提交标题 `docs: record four-GPU benchmark progress`，目标分支 `origin/main`。
