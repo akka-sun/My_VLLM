@@ -9,7 +9,7 @@ import sys
 import time
 
 
-def workload(path, tokenizer, count, seed):
+def workload(path, tokenizer, count, seed, *, chat_template=False):
     entries = json.loads(path.read_text(encoding='utf-8'))
     random.Random(seed).shuffle(entries)
     short, long = [], []
@@ -17,11 +17,21 @@ def workload(path, tokenizer, count, seed):
         turns = entry.get('conversations', [])
         if not turns or turns[0].get('from') != 'human':
             continue
-        tokens = tokenizer.encode(turns[0]['value'], add_special_tokens=False)
+        text = turns[0]['value']
+        tokens = tokenizer.encode(text, add_special_tokens=False)
+        # Select the same dataset rows before rendering prompts for the model.
+        target = None
         if 32 <= len(tokens) <= 256 and len(short) < count:
-            short.append(tokens)
+            target = short
         elif 720 <= len(tokens) <= 1800 and len(long) < count:
-            long.append(tokens)
+            target = long
+        if target is not None:
+            if chat_template:
+                tokens = tokenizer.apply_chat_template(
+                    [{'role': 'user', 'content': text}], tokenize=True,
+                    add_generation_prompt=True, enable_thinking=False,
+                )
+            target.append(tokens)
         if len(short) == len(long) == count:
             break
     return [long.pop(0) if i % 4 == 2 else short.pop(0) for i in range(count)]
@@ -57,6 +67,8 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
     submitted = 0
     inflight = 0
     completed = 0
+    ignore_eos = getattr(params, 'ignore_eos', True)
+    eos_ids = getattr(engine.scheduler, 'eos_ids', getattr(engine, 'eos_ids', ()))
     start = time.perf_counter()
     step = 0
     steps_with_decode = 0
@@ -106,6 +118,9 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
             generated[out['seq_id']].extend(out['token_ids'])
             rows[out['seq_id']]['tokens_ready'].append(ready)
             if out['finished']:
+                last_token = out['token_ids'][-1]
+                rows[out['seq_id']]['stop_reason'] = 'eos' if not ignore_eos and last_token in eos_ids else 'length'
+                rows[out['seq_id']]['last_token_id'] = last_token
                 inflight -= 1
                 completed += 1
                 if len(prompts) >= 64 and completed % 32 == 0:
@@ -116,11 +131,13 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
     assert completed == len(prompts)
     counts = [len(row['tokens_ready']) for row in rows.values()]
     assert all(1 <= count <= params.max_tokens for count in counts)
-    if getattr(params, 'ignore_eos', True):
+    if ignore_eos:
         assert all(count == params.max_tokens for count in counts)
     data = summarize(list(rows.values()), time.perf_counter()-start)
     data.update(output_cap=params.max_tokens, requests_at_cap=counts.count(params.max_tokens),
-                ignore_eos=getattr(params, 'ignore_eos', True), output_sha256=hashlib.sha256(json.dumps(list(generated.values())).encode()).hexdigest(),
+                ignore_eos=ignore_eos, eos_token_ids=sorted(eos_ids),
+                requests_stopped_by_eos=sum(row['stop_reason'] == 'eos' for row in rows.values()),
+                output_sha256=hashlib.sha256(json.dumps(list(generated.values())).encode()).hexdigest(),
                 steps=step, pure_decode_steps=steps_with_decode,
                 partial_prefill_steps=engine.scheduler.num_partial_prefills,
                 preemptions=engine.scheduler.num_preemptions)
@@ -142,15 +159,17 @@ def main():
     p.add_argument('--port', type=int, default=2333)
     p.add_argument('--requests', type=int, default=16)
     p.add_argument('--concurrency', type=int, default=8)
-    p.add_argument('--output-tokens', type=int, default=48)
-    p.add_argument('--stop-on-eos', action='store_true')
+    p.add_argument('--output-tokens', type=int, default=1024)
+    p.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument('--chat-template', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--seed', type=int, default=42)
     args = p.parse_args()
     if min(args.requests, args.concurrency) < 2 or args.output_tokens < 2:
         p.error('require at least two requests, concurrent slots and output tokens')
     from nanovllm import LLM, SamplingParams
     from transformers import AutoTokenizer
-    prompts = workload(args.dataset, AutoTokenizer.from_pretrained(args.model), args.requests, args.seed)
+    prompts = workload(args.dataset, AutoTokenizer.from_pretrained(args.model), args.requests, args.seed,
+                       chat_template=args.chat_template)
     context = max(2048, max(map(len, prompts)) + args.output_tokens)
     # With chunking disabled, preempted sequences must fit in one recompute step.
     opts = dict(tensor_parallel_size=args.tp, enforce_eager=True, max_model_len=context,
@@ -175,7 +194,7 @@ def main():
         params = SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
         engine.generate([[1, 42, 513], [17, 32, 64]], SamplingParams(temperature=0, max_tokens=4, ignore_eos=True), use_tqdm=False)
         data = measure(engine, prompts, params, args.concurrency, args.trace_steps)
-        data.update(cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
+        data.update(chat_template=args.chat_template, cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
                     workload_sha256=hashlib.sha256(json.dumps(prompts).encode()).hexdigest())
         if len(prompts) >= 64 and not args.trace_steps:
             compact_rows(data)

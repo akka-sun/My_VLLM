@@ -884,3 +884,13 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：分解 128 条文本基线耗时
 
 在既有运行报告中按 `step_trace` 的 Prefill/Decode token 数和步级时戳分解 1980.78 秒。例如含两类 token 的步骤计入混合步，准入用 `admission_end - submit` 统计。核对 26,726 个总步和 749,930 个输出 token，纯解码占 98.88%，78/128 请求达到输出上限，KV 抢占为零。本轮无 kernel 级跟踪，单步通信占比仍沿用历史测量作为参考。提交标题 `docs: break down TP4 baseline runtime`，目标分支 `origin/main`。
+
+## 2026-11-29：诊断过长生成并完善停止条件
+
+暂停旧队列，保留已落盘组。Qwen3-0.6B 同一批 8 条 ShareGPT 小样本在裸文本两种 EOS 设置下均触顶，使用聊天模板并关闭 thinking 后 3/8 提前结束，结果追加至 [运行报告](../result/运行结果.md)。
+
+- `LLMEngine` 读取模型生成配置，`Scheduler` 对 EOS 集合进行成员判断。例如 Qwen3 的 151643 和 151645 任一都可结束序列，并保留 `ignore_eos` 语义。
+- `benchmarks/native_slo.py` 抽样后套用聊天模板，附加 assistant 起始提示，关闭 thinking，并保留 `--no-chat-template` 排查开关。两种 Native SLO 默认启用 EOS 和 1024-token 上限。请求结果记录末 token 和停止原因，例如输出 449 个 token 并命中 151645 时标为 `eos`。
+- 在 `AGENTS.md` 固定后续正式评测的 1024-token 上限，进展页注明旧队列暂停。
+
+回归测试先复现第二个 EOS 未结束序列，再验证修复。流式、调度和评测相关 55 项测试通过，Nano-vLLM 单卡 GPU 小样本两条均提前结束。未运行改动后的 14B 全量对照。提交标题 `fix: honor model EOS tokens and cap benchmark decode`，目标分支 `origin/main`。

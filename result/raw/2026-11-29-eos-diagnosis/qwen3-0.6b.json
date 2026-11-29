@@ -1,0 +1,128 @@
+{
+  "raw-1": [
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    }
+  ],
+  "raw-2": [
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    }
+  ],
+  "chat-2": [
+    {
+      "tokens": 105,
+      "stop": 151645,
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 53,
+      "stop": 151645,
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 3,
+      "stop": 151645,
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    },
+    {
+      "tokens": 256,
+      "stop": "cap",
+      "secondary_eos_before_stop": false
+    }
+  ]
+}

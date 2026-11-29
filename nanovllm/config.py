@@ -66,7 +66,7 @@ class Config:
     kv_cache_max_blocks: int | None = None
     speculative_config: dict | None = None
     hf_config: AutoConfig | None = None
-    eos: int = -1
+    eos: int | tuple[int, ...] = -1
     kvcache_block_size: int = 256
     num_kvcache_blocks: int = -1
     enable_chunked_prefill: bool = True

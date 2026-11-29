@@ -95,3 +95,17 @@ def test_prompt_validation_checks_tokenizer_size_once_per_request():
     assert llm.tokenizer.checks == 1
     with pytest.raises(ValueError, match="out-of-vocabulary"):
         llm.add_request([1, 10], SamplingParams())
+
+
+@pytest.mark.parametrize("ignore_eos", [False, True])
+def test_step_honors_secondary_eos(ignore_eos):
+    llm = engine()
+    llm.scheduler = Scheduler(SimpleNamespace(
+        max_num_seqs=4, max_num_batched_tokens=8, eos=(8, 9),
+        kvcache_block_size=256, num_kvcache_blocks=16,
+    ))
+    llm.add_request([1], SamplingParams(max_tokens=3, ignore_eos=ignore_eos))
+    llm.step(stream=True)
+    output, _ = llm.step(stream=True)
+    assert output[0]["token_ids"] == [9]
+    assert output[0]["finished"] is (not ignore_eos)

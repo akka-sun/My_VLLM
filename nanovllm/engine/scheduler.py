@@ -20,7 +20,7 @@ class Scheduler:
         self.reserve_full_isl = getattr(config, "scheduler_reserve_full_isl", True)
         self.speculative_config = getattr(config, "speculative_config", None)
         self.num_preemptions = 0
-        self.eos = config.eos
+        self.eos_ids = frozenset((config.eos,) if isinstance(config.eos, int) else config.eos or ())
         self.block_size = config.kvcache_block_size
         self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size)
         self.waiting: deque[Sequence] = deque()
@@ -172,7 +172,7 @@ class Scheduler:
                 old_length = seq.num_tokens
                 for token in token_id.token_ids:
                     seq.append_token(token)
-                    if ((not seq.ignore_eos and token == self.eos)
+                    if ((not seq.ignore_eos and token in self.eos_ids)
                             or seq.num_completion_tokens >= seq.max_tokens):
                         break
                 # One pending correction/bonus; never publish an unverified hash.
@@ -181,7 +181,7 @@ class Scheduler:
                 seq.num_computed_tokens += seq.num_scheduled_tokens
                 seq.num_scheduled_tokens = seq.num_speculative_tokens = 0
                 self.block_manager.truncate(seq)
-                if ((not seq.ignore_eos and seq.last_token == self.eos)
+                if ((not seq.ignore_eos and seq.last_token in self.eos_ids)
                         or seq.num_completion_tokens >= seq.max_tokens):
                     seq.status = SequenceStatus.FINISHED
                     self.block_manager.deallocate(seq)
@@ -193,7 +193,7 @@ class Scheduler:
             if seq.num_computed_tokens < seq.num_tokens:
                 continue
             seq.append_token(token_id)
-            if (not seq.ignore_eos and token_id == self.eos) or seq.num_completion_tokens == seq.max_tokens:
+            if (not seq.ignore_eos and token_id in self.eos_ids) or seq.num_completion_tokens == seq.max_tokens:
                 seq.status = SequenceStatus.FINISHED
                 self.block_manager.deallocate(seq)
                 self.running.remove(seq)
