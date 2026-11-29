@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from PIL import Image
 from transformers import AutoProcessor
 
-from benchmarks.native_slo import measure
+from benchmarks.native_slo import compact_rows, measure
 from nanovllm.engine.vlm_engine import Prompt, VisualEngine
 
 
@@ -46,6 +46,7 @@ def main():
     parser.add_argument('--requests', type=int, default=12)
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--output-tokens', type=int, default=32)
+    parser.add_argument('--stop-on-eos', action='store_true')
     args = parser.parse_args()
     picks = load_prompts(args.model, args.dataset, args.requests)
     prompts = [p for p,_ in picks]
@@ -55,11 +56,13 @@ def main():
         engine.chunked = chunked
         measure(engine, prompts[:2], SimpleNamespace(max_tokens=3), 2)
         engine.scheduler.num_partial_prefills = 0
-        data = measure(engine, prompts, SimpleNamespace(max_tokens=args.output_tokens), args.concurrency)
+        data = measure(engine, prompts, SimpleNamespace(max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos), args.concurrency)
         data.update(chunked=chunked, model=args.model, dataset=str(args.dataset),
                     workload_sha256=hashlib.sha256(''.join(x for _,x in picks).encode()).hexdigest(),
                     device_map=engine.device_map, concurrency=args.concurrency)
         target=args.output.with_name(f'{args.output.stem}-{"on" if chunked else "off"}.json')
+        if len(prompts) >= 64:
+            compact_rows(data)
         target.write_text(json.dumps(data, indent=2)+'\n')
         print({k:v for k,v in data.items() if k not in ('rows','tpot_ms','device_map')}, flush=True)
 

@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import random
+import sys
 import time
 
 
@@ -27,14 +28,15 @@ def workload(path, tokenizer, count, seed):
 
 
 def percentile(samples, p):
-    return sorted(samples)[math.ceil(p * len(samples)) - 1]
+    return sorted(samples)[math.ceil(p * len(samples)) - 1] if samples else None
 
 
 def summarize(rows, seconds):
     itl = [1000*(b-a) for r in rows for a,b in zip(r['tokens_ready'], r['tokens_ready'][1:])]
-    tpot = [1000*(r['tokens_ready'][-1]-r['tokens_ready'][0])/(len(r['tokens_ready'])-1) for r in rows]
+    tpot = [1000*(r['tokens_ready'][-1]-r['tokens_ready'][0])/(len(r['tokens_ready'])-1) for r in rows if len(r['tokens_ready']) > 1]
     return {
-        'requests': len(rows), 'seconds': seconds, 'itl_samples': len(itl), 'itl_p99_ms': percentile(itl, .99),
+        'requests': len(rows), 'output_tokens': sum(len(r['tokens_ready']) for r in rows),
+        'tpot_samples': len(tpot), 'seconds': seconds, 'itl_samples': len(itl), 'itl_p99_ms': percentile(itl, .99),
         'ttft_p95_ms': percentile([1000*(r['tokens_ready'][0]-r['submit']) for r in rows], .95),
         'output_tokens_per_second': sum(len(r['tokens_ready']) for r in rows)/seconds,
         'tpot_ms': tpot, 'tpot_slo_over': {str(s): sum(x>s for x in tpot) for s in (10,20,30,50,100,200)},
@@ -42,11 +44,19 @@ def summarize(rows, seconds):
     }
 
 
+def compact_rows(data):
+    for row in data['rows']:
+        times = row.pop('tokens_ready')
+        row.update(output_tokens=len(times), ttft_ms=1000*(times[0]-row['submit']),
+                   itl_max_ms=1000*max((b-a for a,b in zip(times, times[1:])), default=0))
+
+
 def measure(engine, prompts, params, concurrency, trace_steps=False):
     rows = {}
     generated = {}
     submitted = 0
     inflight = 0
+    completed = 0
     start = time.perf_counter()
     step = 0
     steps_with_decode = 0
@@ -95,12 +105,22 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
             assert len(out['token_ids']) == 1, 'speculative output needs explicit per-token timestamps'
             generated[out['seq_id']].extend(out['token_ids'])
             rows[out['seq_id']]['tokens_ready'].append(ready)
-            inflight -= bool(out['finished'])
+            if out['finished']:
+                inflight -= 1
+                completed += 1
+                if len(prompts) >= 64 and completed % 32 == 0:
+                    print(f'{completed}/{len(prompts)} requests completed after {ready:.1f}s',
+                          file=sys.stderr, flush=True)
     if trace_steps:
         engine.scheduler.schedule = schedule
-    assert all(len(row['tokens_ready']) == params.max_tokens for row in rows.values())
+    assert completed == len(prompts)
+    counts = [len(row['tokens_ready']) for row in rows.values()]
+    assert all(1 <= count <= params.max_tokens for count in counts)
+    if getattr(params, 'ignore_eos', True):
+        assert all(count == params.max_tokens for count in counts)
     data = summarize(list(rows.values()), time.perf_counter()-start)
-    data.update(output_sha256=hashlib.sha256(json.dumps(list(generated.values())).encode()).hexdigest(),
+    data.update(output_cap=params.max_tokens, requests_at_cap=counts.count(params.max_tokens),
+                ignore_eos=getattr(params, 'ignore_eos', True), output_sha256=hashlib.sha256(json.dumps(list(generated.values())).encode()).hexdigest(),
                 steps=step, pure_decode_steps=steps_with_decode,
                 partial_prefill_steps=engine.scheduler.num_partial_prefills,
                 preemptions=engine.scheduler.num_preemptions)
@@ -123,17 +143,20 @@ def main():
     p.add_argument('--requests', type=int, default=16)
     p.add_argument('--concurrency', type=int, default=8)
     p.add_argument('--output-tokens', type=int, default=48)
+    p.add_argument('--stop-on-eos', action='store_true')
     p.add_argument('--seed', type=int, default=42)
     args = p.parse_args()
     if min(args.requests, args.concurrency) < 2 or args.output_tokens < 2:
         p.error('require at least two requests, concurrent slots and output tokens')
     from nanovllm import LLM, SamplingParams
     from transformers import AutoTokenizer
-    opts = dict(tensor_parallel_size=args.tp, enforce_eager=True, max_model_len=2048,
-                max_num_batched_tokens=2048, max_num_seqs=args.concurrency,
+    prompts = workload(args.dataset, AutoTokenizer.from_pretrained(args.model), args.requests, args.seed)
+    context = max(2048, max(map(len, prompts)) + args.output_tokens)
+    # With chunking disabled, preempted sequences must fit in one recompute step.
+    opts = dict(tensor_parallel_size=args.tp, enforce_eager=True, max_model_len=context,
+                max_num_batched_tokens=context, max_num_seqs=args.concurrency,
                 gpu_memory_utilization=.86, long_prefill_token_threshold=256,
                 enable_chunked_prefill=args.chunked, distributed_port=args.port)
-    prompts = workload(args.dataset, AutoTokenizer.from_pretrained(args.model), args.requests, args.seed)
     engine = LLM(args.model, **opts)
     try:
         if args.cache_tokenizer_length:
@@ -149,11 +172,13 @@ def main():
                     return getattr(self.original, name)
 
             engine.tokenizer = FixedLengthTokenizer(engine.tokenizer)
-        params = SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=True)
+        params = SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
         engine.generate([[1, 42, 513], [17, 32, 64]], SamplingParams(temperature=0, max_tokens=4, ignore_eos=True), use_tqdm=False)
         data = measure(engine, prompts, params, args.concurrency, args.trace_steps)
         data.update(cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
                     workload_sha256=hashlib.sha256(json.dumps(prompts).encode()).hexdigest())
+        if len(prompts) >= 64 and not args.trace_steps:
+            compact_rows(data)
         args.output.write_text(json.dumps(data, indent=2)+'\n')
         print({k:v for k,v in data.items() if k not in ('rows','tpot_ms','step_trace')}, flush=True)
     finally:

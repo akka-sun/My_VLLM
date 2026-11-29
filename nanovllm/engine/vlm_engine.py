@@ -23,12 +23,15 @@ class VisualEngine:
         self.device_map = mapping
         self.base = self.model.model
         self.chunked = chunked
+        eos = self.model.generation_config.eos_token_id
+        self.eos_ids = {eos} if isinstance(eos, int) else set(eos or [])
         self.active = {}
         self.next_id = 0
         self.scheduler = SimpleNamespace(num_partial_prefills=0, num_preemptions=0)
 
     @torch.inference_mode()
     def prepare(self, request):
+        request = request.to('cuda:0')
         ids = request.input_ids
         mask = ids == self.model.config.image_token_id
         embeds = self.base.language_model.embed_tokens(ids)
@@ -42,7 +45,8 @@ class VisualEngine:
         idx = self.next_id
         self.next_id += 1
         self.active[idx] = SimpleNamespace(prompt=prompt, start=0, prepared=None, cache=None, count=0,
-                                           max_tokens=params.max_tokens, last=None)
+                                           max_tokens=params.max_tokens,
+                                           ignore_eos=getattr(params, 'ignore_eos', True), last=None)
         return idx
 
     def is_finished(self):
@@ -92,8 +96,9 @@ class VisualEngine:
                 decode += 1
             seq.last = self.model.lm_head(result.last_hidden_state[:, -1:]).argmax(-1).to('cuda:0')
             seq.count += 1
-            finished = seq.count == seq.max_tokens
-            events.append(dict(seq_id=idx, token_ids=[seq.last.item()], finished=finished))
+            token = seq.last.item()
+            finished = seq.count == seq.max_tokens or (not seq.ignore_eos and token in self.eos_ids)
+            events.append(dict(seq_id=idx, token_ids=[token], finished=finished))
             if finished:
                 del self.active[idx]
             if not budget:
@@ -103,7 +108,7 @@ class VisualEngine:
 
 class Prompt:
     def __init__(self, inputs):
-        self.inputs = inputs.to('cuda:0')
+        self.inputs = inputs
 
     def __len__(self):
         return self.inputs.input_ids.shape[1]

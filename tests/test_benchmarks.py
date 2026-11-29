@@ -83,3 +83,17 @@ def test_run_archives_server_metadata_and_excludes_warmup(tmp_path, monkeypatch)
     assert manifest['configuration']['warmup'] == 2
     assert calls == ['fixed', 'fixed', 'fixed']
     assert len((output / 'requests.jsonl').read_text().splitlines()) == 1
+
+
+def test_native_slo_counts_first_token_eos_without_tpot():
+    from benchmarks.native_slo import summarize
+
+    one = {'submit': 0.0, 'tokens_ready': [0.05]}
+    two = {'submit': 0.0, 'tokens_ready': [0.1, 0.2]}
+    assert summarize([one], 1.0)['itl_p99_ms'] is None
+    stats = summarize([one, two], 1.0)
+    assert stats['requests'] == 2
+    assert stats['output_tokens'] == 3
+    assert stats['ttft_p95_ms'] == 100.0
+    assert stats['itl_samples'] == stats['tpot_samples'] == 1
+    assert stats['tpot_ms'] == [100.0]

@@ -846,3 +846,13 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：补测 CUDA 通信算子、调度长尾与请求准入
 
 用户要求区分 PCIe、NUMA 与实际 TP 通信路径并测量瓶颈。新增 `tp_profile.py` 以 Torch Profiler 汇总 rank 0 NCCL、GEMM、注意力 kernel，`nccl_payload.py` 独立测 BF16 hidden-state AllReduce。例如 1501-token Prefill 从 TP2 到 TP4，GEMM 减少约 62 ms，NCCL 增加约 42 ms；实测为 SHM。新增 `native_slo.py --trace-steps` 关联混合步和 ITL，通过仅在评测中缓存词表长度做准入 A/B。结果追加到 [运行结果](../result/运行结果.md)，保留实测环境和单轮限制。CUDA 测试 136 项通过，未更改生产 tokenizer 校验。提交标题 `bench: profile Nano-vLLM tensor-parallel communication`，目标分支 `origin/main`。
+
+## 2026-11-29：扩大四卡分块评测负载
+
+按用户要求将本轮 ShareGPT 文本和 TextVQA 图文的分块开关评测扩大到每组 512 条、并发上限 32、最多输出 8192 token。配置、数据抽取规则和复现命令追加到 [运行结果](../result/运行结果.md)。基线沿用四张 RTX 4090 24 GiB 上的 Qwen3-14B TP4 与 Qwen3-VL-8B-Instruct 四卡分层。
+
+- `benchmarks/native_slo.py` 与 `benchmarks/native_vlm_slo.py` 接受 `--stop-on-eos`。例如上限 8192 时，第 23 个 token 命中 EOS 就记录 23 个输出 token。文本预算使用 `max(2048, max(map(len, prompts)) + args.output_tokens)`，让未分块组也能完整重算最长序列。
+- `VisualEngine.step` 从模型生成配置识别 EOS。例如 151645 会结束启用 EOS 的图文请求。图文输入在预处理时传到 GPU，允许 512 条预处理样本驻留在 CPU。
+- `summarize` 单独统计实际输出和 TPOT 样本数。例如首 token 就是 EOS 时仍计 TTFT，缺少相邻输出时 ITL 分位数为 null。大样本结果保留每条请求的延迟摘要，方便归档。
+
+验证：`tests/test_benchmarks.py` 共 7 项通过，覆盖 EOS 单 token 统计。全量 GPU 指标以本轮归档为准。提交标题 `bench: scale four-GPU SLO workloads to 512 requests`，目标分支 `origin/main`。
