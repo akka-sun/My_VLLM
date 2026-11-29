@@ -872,3 +872,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：分析四卡长输出压测的首段瓶颈
 
 更新进度快照与既有运行报告。日志确认 `32/512 requests completed after 604.2s`，8 个秒级 GPU 观测确认四卡持续活动。用 BF16 模型配置核算 KV 需求，例如 32 条各 8192 输出 token 约为每卡 10 GiB。结合历史 Decode-b8 的 89 ms 步时与 45 ms NCCL kernel 合计，区分长输出步数、单步 TP 成本和待确认的 KV 抢占。当前组仍在运行，尚无该组的真实输出长度分布和抢占计数。提交标题 `docs: analyze four-GPU benchmark bottlenecks`，目标分支 `origin/main`。
+
+## 2026-11-29：本轮及后续评测改为每组 128 条
+
+在 `AGENTS.md` 将请求负载统一为每组 128 条、并发上限 32。取消旧 512 条队列，使用 `--requests 128 --concurrency 32` 重启五组对照，例如文本分块关闭组从 0/128 开始计数，旧日志的 64 条进度保留为历史记录。更新进展文件和原报告，结果使用独立目录。验证旧队列已退出，新基线进程参数为 128 条且结果校验按 128 条检查。提交标题 `bench: reduce request workloads to 128 samples`，目标分支 `origin/main`。
