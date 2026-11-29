@@ -914,3 +914,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：建立官方 vLLM 图文参考基线
 
 确认历史 vLLM 0.10.2 不支持 Qwen3-VL，另外加载已核对 wheel SHA-256 的 0.11.0，无需升级历史环境。以 `tensor_parallel_size=4`、Eager、Chunked Prefill 跑同批 128 条 TextVQA，例如 128 条的展开输入 token 数逐条匹配现有基线。实测 56.25 秒、271.00 token/s，保存原始指标并在 [运行结果](../result/运行结果.md) 比较 KV、批处理、视觉路径和四卡执行。输出哈希不同，不能单独归因某项改动。提交标题 `bench: compare official vLLM and layer-sharded vision baseline`，目标分支 `origin/main`。
+
+## 2026-11-29：图文批量 Decode 优化
+
+`VisualEngine.decode_batch` 在保留请求独立 Cache 的前提下，共用语言前向和 token 回传。比如历史长度 2 和 4 的请求共用长度 5 的注意力输入，短请求左侧两格屏蔽，各请求使用自身位置并保存长度 3 和 5 的有效 KV。用 `--batch-decode` 开启，`--chunked` 可选单个模式做对照。串行保持默认，因四卡 BF16 开关两侧输出哈希有差异。
+
+四张 RTX 4090、128 条 TextVQA、并发 32、512-token 上限。分块关 969.08→120.28 秒，分块开 956.13→140.09 秒。不同上下文长度的 CPU 单元测试对比了逐条与批量的隐藏状态和 KV，相关 9 项及 CUDA 环境完整 141 项通过。未跑回答质量评估。记录见 [运行结果](../result/运行结果.md) 和 [项目优化](../项目优化.md)。提交标题 `feat: batch layer-sharded visual decoding`，目标分支 `origin/main`。

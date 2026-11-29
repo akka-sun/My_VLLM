@@ -47,17 +47,20 @@ def main():
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument('--batch-decode', action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument('--chunked', choices=('both', 'on', 'off'), default='both')
     args = parser.parse_args()
     picks = load_prompts(args.model, args.dataset, args.requests)
     prompts = [p for p,_ in picks]
     # Keep both modes on exactly the same model instance and request-local caches.
-    engine = VisualEngine(args.model, False, args.gpus)
-    for chunked in (False, True):
+    engine = VisualEngine(args.model, False, args.gpus, batch_decode=args.batch_decode)
+    chunk_modes = (False, True) if args.chunked == 'both' else (args.chunked == 'on',)
+    for chunked in chunk_modes:
         engine.chunked = chunked
         measure(engine, prompts[:2], SimpleNamespace(max_tokens=3), 2)
         engine.scheduler.num_partial_prefills = 0
         data = measure(engine, prompts, SimpleNamespace(max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos), args.concurrency)
-        data.update(chunked=chunked, model=args.model, dataset=str(args.dataset),
+        data.update(chunked=chunked, batch_decode=args.batch_decode, model=args.model, dataset=str(args.dataset),
                     workload_sha256=hashlib.sha256(''.join(x for _,x in picks).encode()).hexdigest(),
                     device_map=engine.device_map, concurrency=args.concurrency)
         target=args.output.with_name(f'{args.output.stem}-{"on" if chunked else "off"}.json')
