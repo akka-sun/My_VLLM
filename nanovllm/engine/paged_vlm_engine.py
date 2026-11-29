@@ -1,5 +1,6 @@
 """Qwen3-VL front end for the native Nano-vLLM scheduler and model runner."""
 from nanovllm.engine.llm_engine import LLMEngine
+from nanovllm.models.qwen3_vl import visual_input_key
 
 
 class PagedVisualEngine(LLMEngine):
@@ -21,9 +22,16 @@ class PagedVisualEngine(LLMEngine):
         merge = self.config.hf_config.vision_config.spatial_merge_size
         if grid_tokens != len(indices) * merge**2:
             raise ValueError("visual features do not match image placeholders")
+        encoding = ()
+        if self.config.vision_tensor_parallel:
+            pixels = inputs.pixel_values
+            grid = inputs.image_grid_thw.tolist()
+            if grid_tokens != pixels.shape[0]:
+                raise ValueError("image grid does not match the pixel patch count")
+            encoding = (visual_input_key(pixels, grid), grid, tuple(pixels.shape))
         request_id = super().add_request(ids, params, priority=priority)
         self.model_runner.pending_visual_inputs[request_id] = inputs
-        self._visual[request_id] = (axes[:, 0].tolist(), indices, int(offset.item()))
+        self._visual[request_id] = (axes[:, 0].tolist(), indices, int(offset.item()), *encoding)
         return request_id
 
     def abort_request(self, seq_id):

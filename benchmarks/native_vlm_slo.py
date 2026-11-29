@@ -49,12 +49,18 @@ def main():
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--backend', choices=('layer-sharded', 'paged-tp'), default='layer-sharded')
+    parser.add_argument('--vision-tp', action='store_true', help='Batch images and shard visual projections across TP ranks')
     parser.add_argument('--port', type=int, default=24786)
     parser.add_argument('--batch-decode', action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument('--chunked', choices=('both', 'on', 'off'), default='both')
     args = parser.parse_args()
-    picks = load_prompts(args.model, args.dataset, args.requests)
-    prompts = [p for p,_ in picks]
+    warmup_count = 2 if args.backend == 'paged-tp' else 0
+    candidates = load_prompts(args.model, args.dataset, args.requests + warmup_count)
+    picks = candidates[:args.requests]
+    prompts = [p for p, _ in picks]
+    warmup_prompts = [p for p, _ in (candidates[args.requests:] if warmup_count else picks[:2])]
+    if args.vision_tp and args.backend != 'paged-tp':
+        parser.error('vision-tp requires the paged-tp backend')
     if args.backend == 'paged-tp' and args.batch_decode:
         parser.error('paged-tp already runs batched Decode')
     chunk_modes = (False, True) if args.chunked == 'both' else (args.chunked == 'on',)
@@ -70,13 +76,13 @@ def main():
                 args.model, tensor_parallel_size=args.gpus, max_num_seqs=args.concurrency,
                 max_model_len=2048, max_num_batched_tokens=2048, long_prefill_token_threshold=256,
                 enable_chunked_prefill=chunked, enforce_eager=True, distributed_port=args.port,
-                gpu_memory_utilization=.76, kv_cache_max_blocks=1024,
+                gpu_memory_utilization=.76, kv_cache_max_blocks=1024, vision_tensor_parallel=args.vision_tp,
             )
             warmup = SamplingParams(temperature=0, max_tokens=3, ignore_eos=True)
             params = SamplingParams(temperature=0, max_tokens=args.output_tokens,
                                     ignore_eos=not args.stop_on_eos)
-            metadata = dict(tp=args.gpus, attention_backend='flash_attn', vision_attention_backend='sdpa',
-                            vision_rank=0, kv_block_size=engine.config.kvcache_block_size,
+            metadata = dict(tp=args.gpus, attention_backend='flash_attn', vision_attention_backend='flash_attn' if args.vision_tp else 'sdpa',
+                            vision_tp=args.gpus if args.vision_tp else 1, kv_block_size=engine.config.kvcache_block_size,
                             kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=False,
                             max_num_batched_tokens=engine.config.max_num_batched_tokens,
                             long_prefill_token_threshold=engine.config.long_prefill_token_threshold,
@@ -88,9 +94,13 @@ def main():
             params = SimpleNamespace(max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
             metadata = dict(device_map=engine.device_map)
         try:
-            measure(engine, prompts[:2], warmup, 2)
+            measure(engine, warmup_prompts, warmup, 2)
             engine.scheduler.num_partial_prefills = 0
+            if reference is None:
+                engine.model_runner.reset_vision_stats()
             data = measure(engine, prompts, params, args.concurrency)
+            if reference is None:
+                data.update(engine.model_runner.vision_stats())
         finally:
             if reference is None:
                 engine.exit()

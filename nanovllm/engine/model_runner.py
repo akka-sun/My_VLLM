@@ -1,4 +1,5 @@
 import pickle
+from collections import OrderedDict
 import torch
 import torch.distributed as dist
 from multiprocessing.synchronize import Event
@@ -31,10 +32,13 @@ class ModelRunner:
         self.is_visual = hf_config.model_type == "qwen3_vl"
         if self.is_visual:
             from nanovllm.models.qwen3_vl_paged import PagedQwen3VL
-            self.model = PagedQwen3VL(hf_config, rank)
+            self.model = PagedQwen3VL(hf_config, rank, vision_tensor_parallel=config.vision_tensor_parallel)
+            self.visual_encoder_cache = OrderedDict()
+            self.reset_vision_stats()
             self.visual_requests = {}
             self.pending_visual_inputs = {}
-            load_model(self.model, config.model, skip_prefix="model.visual." if rank else None)
+            load_model(self.model, config.model,
+                       skip_prefix="model.visual." if rank and not config.vision_tensor_parallel else None)
             self.model.eval()
         else:
             self.model = Qwen3ForCausalLM(hf_config, quantization=config.quantization)
@@ -346,6 +350,78 @@ class ModelRunner:
             features = packed.unbind(0)
         self.visual_requests[request_id] = (axes, indices, offset, features)
 
+    def reset_vision_stats(self):
+        self.vision_batches = 0
+        self.vision_encoded = 0
+        self.vision_cache_hits = 0
+        self.vision_events = []
+
+    def vision_stats(self):
+        torch.cuda.synchronize()
+        return dict(vision_batches=self.vision_batches, vision_encoded_requests=self.vision_encoded,
+                    vision_cache_hits=self.vision_cache_hits,
+                    vision_seconds=sum(start.elapsed_time(end) for start, end in self.vision_events) / 1000)
+
+    def prepare_tp_images(self, new_visual):
+        pending = {}
+        cache = self.visual_encoder_cache
+        for entry in new_visual:
+            request_id, axes, indices, offset, key, grid, shape = entry
+            if key not in cache and key not in pending:
+                pending[key] = (request_id, indices, grid, shape)
+            else:
+                self.vision_cache_hits += 1
+        features = {}
+        if pending:
+            # All ranks use the same grouping and order. Only processed pixels
+            # cross the rank boundary; the visual tower runs as one TP batch.
+            request_ids, indices, grids, shapes = zip(*pending.values())
+            grid = [item for group in grids for item in group]
+            size = (sum(shape[0] for shape in shapes), *shapes[0][1:])
+            dtype = self.config.hf_config.dtype
+            if self.rank == 0:
+                pixels = torch.cat([self.pending_visual_inputs[i].pixel_values for i in request_ids])
+                pixels = pixels.to(device="cuda", dtype=dtype)
+            else:
+                pixels = torch.empty(size, device="cuda", dtype=dtype)
+            if self.world_size > 1:
+                dist.broadcast(pixels, src=0)
+            tower = self.model.model.visual
+            image, deepstack = tower(pixels, grid_thw=torch.tensor(grid, device="cuda"),
+                                     max_seqlen=max(h * w for _, h, w in grid))
+            lengths = [len(rows) for rows in indices]
+            features.update(zip(pending, zip(*(item.split(lengths) for item in (image, *deepstack)))))
+            self.vision_batches += 1
+            self.vision_encoded += len(pending)
+        # Resolve every request before eviction, including a same-step hit.
+        for request_id, axes, indices, offset, key, _, _ in new_visual:
+            if self.rank == 0:
+                self.pending_visual_inputs.pop(request_id)
+            if key in features:
+                cache[key] = features[key]
+            cache.move_to_end(key)
+            self.visual_requests[request_id] = (axes, indices, offset, cache[key])
+        while len(cache) > 16:
+            cache.popitem(last=False)
+
+    def prepare_visual_requests(self, new_visual):
+        if not new_visual:
+            return
+        if self.rank == 0:
+            start = torch.cuda.Event(enable_timing=True)
+            end = torch.cuda.Event(enable_timing=True)
+            start.record()
+        if self.config.vision_tensor_parallel:
+            self.prepare_tp_images(new_visual)
+        else:
+            for request in new_visual:
+                self.prepare_visual_request(*request)
+                self.vision_batches += 1
+                self.vision_encoded += 1
+        if self.rank == 0:
+            end.record()
+            self.vision_events.append((start, end))
+
     def prepare_visual_batch(self, seqs, visual_ids):
         from nanovllm.models.qwen3_vl import scheduled_visual_slice
 
@@ -384,8 +460,7 @@ class ModelRunner:
         else:
             for request_id in released:
                 self.visual_requests.pop(request_id, None)
-            for request in new_visual:
-                self.prepare_visual_request(*request)
+            self.prepare_visual_requests(new_visual)
             positions, rows, features = self.prepare_visual_batch(seqs, visual_ids)
             logits = self.model.compute_logits(self.model(input_ids, positions, rows, features))
         token_ids = self.sampler(logits, *sampling_tensors).tolist() if self.rank == 0 else None

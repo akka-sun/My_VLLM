@@ -930,3 +930,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：补充图文 TP4 实现与官方对照解读
 
 在 `explain.md` 按执行顺序说明语言 TP、页表读取和视觉编码，例如用 `[17, 3, 42]` 定位长度 600 的序列。核对五份原始 JSON 的样本哈希和指标，以及官方 vLLM 0.11.0 的 `_execute_mm_encoder` 和 `mm_encoder_tp_mode=weights`。同开分块时，本轮较上一轮耗时下降 58.1%，较官方 vLLM 多用 2.42 秒。结果比较追加到既有报告。提交标题 `docs: explain visual TP4 optimization and vLLM gap`，目标分支 `origin/main`。
+
+## 2026-11-29：适配图文视觉 TP、批量编码和特征缓存
+
+参考官方 vLLM 视觉塔权重 TP 和多模态 worker。新增 `--vision-tp`，`VisionQKV` 分别切分 Q/K/V，每个 rank 先算本地 head，再通过行并行投影汇合。例如同一步的四张图若有一张重复，可编码三个独立输入并按网格边界拆回四个请求。各 rank 以处理后像素和网格的哈希读取 16 项 encoder cache。默认保持 GPU 0 视觉编码。
+
+四卡冒烟通过，完整测试 145 项通过。两组均为同批 128 条 TextVQA、分块开、并发 32、512-token 上限。视觉阶段 7.26→8.04 秒，总耗时 59.34→71.00 秒，输出哈希不同且未评估质量。结果见 [运行结果](../result/运行结果.md)。提交标题 `feat: add batched tensor-parallel visual encoding`，目标分支 `origin/main`。

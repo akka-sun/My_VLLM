@@ -82,3 +82,27 @@ def test_visual_requests_do_not_share_pages_by_placeholder_tokens():
     second = Sequence(prompt)
     assert manager.get_computed_blocks(second) == []
     assert manager.hash_to_block_id == {}
+
+
+def test_visual_input_hash_uses_pixels_and_grid():
+    from nanovllm.models.qwen3_vl import visual_input_key
+
+    pixels = torch.arange(12, dtype=torch.float32).reshape(4, 3)
+    grid = [[1, 2, 2]]
+    assert visual_input_key(pixels, grid) == visual_input_key(pixels.clone(), grid)
+    assert visual_input_key(pixels, grid) != visual_input_key(pixels + 1, grid)
+    assert visual_input_key(pixels, grid) != visual_input_key(pixels, [[1, 1, 4]])
+
+
+def test_packed_vision_qkv_shards_each_projection():
+    from nanovllm.models.qwen3_vl_paged import VisionQKV
+
+    linear = object.__new__(VisionQKV)
+    linear.tp_size = 2
+    linear.tp_rank = 1
+    linear.tp_dim = 0
+    linear.num_heads = linear.num_kv_heads = 1
+    linear.head_size = 2
+    param = torch.nn.Parameter(torch.empty(6))
+    linear.weight_loader(param, torch.arange(12, dtype=torch.float32))
+    assert param.tolist() == [2, 3, 6, 7, 10, 11]

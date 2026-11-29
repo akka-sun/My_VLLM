@@ -71,6 +71,7 @@ class Config:
     num_kvcache_blocks: int = -1
     enable_chunked_prefill: bool = True
     distributed_port: int = 2333
+    vision_tensor_parallel: bool = False
 
     def __post_init__(self):
         validate_scheduler_config(self)
@@ -120,6 +121,8 @@ class Config:
                 raise ValueError("paged Qwen3-VL currently requires unquantized weights and KV")
             self.hf_config.dtype = text_config.dtype
             self.enforce_eager = True
+        elif self.vision_tensor_parallel:
+            raise ValueError("vision_tensor_parallel requires a Qwen3-VL checkpoint")
         self.max_model_len = min(self.max_model_len, text_config.max_position_embeddings)
         if not self.enable_chunked_prefill and self.max_num_batched_tokens < self.max_model_len:
             raise ValueError("disabling chunked prefill requires token budget >= max_model_len for recomputation")

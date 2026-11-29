@@ -51,3 +51,12 @@ def scheduled_visual_slice(positions, visual_indices, offset, start, end, batch_
     last = bisect_left(visual_indices, end, lo=first)
     destinations = [batch_start + i - start for i in visual_indices[first:last]]
     return axes, first, last, destinations
+
+
+def visual_input_key(pixels, grid):
+    """Identify the actual processor output, independently of the user's text."""
+    import hashlib
+
+    digest = hashlib.sha256(repr((tuple(pixels.shape), pixels.dtype, grid)).encode())
+    digest.update(pixels.contiguous().view(torch.uint8).numpy())
+    return digest.hexdigest()

@@ -2,12 +2,14 @@
 from copy import copy
 
 import torch
+from flash_attn import flash_attn_varlen_func
 from torch import nn
 from transformers.models.qwen3_vl.modeling_qwen3_vl import (
-    Qwen3VLModel, Qwen3VLTextRotaryEmbedding, Qwen3VLVisionModel,
+    Qwen3VLModel, Qwen3VLTextRotaryEmbedding, Qwen3VLVisionModel, apply_rotary_pos_emb_vision,
 )
 
 from nanovllm.layers.embed_head import ParallelLMHead
+from nanovllm.layers.linear import ColumnParallelLinear, QKVParallelLinear, RowParallelLinear
 from nanovllm.layers.rotary_embedding import apply_rotary_emb
 from nanovllm.models.qwen3 import Qwen3ForCausalLM, Qwen3Model
 
@@ -18,8 +20,46 @@ class MultimodalRotary(nn.Module):
         return apply_rotary_emb(query, cos, sin), apply_rotary_emb(key, cos, sin)
 
 
+class VisionQKV(QKVParallelLinear):
+    def weight_loader(self, param, loaded_weight):
+        for projection, weight in zip(("q", "k", "v"), loaded_weight.chunk(3, dim=0)):
+            super().weight_loader(param, weight, projection)
+
+
+class VisionTPAttention(nn.Module):
+    def __init__(self, dim, heads):
+        super().__init__()
+        self.head_dim = dim // heads
+        self.qkv = VisionQKV(dim, self.head_dim, heads, bias=True)
+        self.proj = RowParallelLinear(dim, dim, bias=True)
+
+    def forward(self, hidden_states, cu_seqlens, position_embeddings, max_seqlen, **kwargs):
+        q, k, v = self.qkv(hidden_states).reshape(
+            -1, 3, self.qkv.num_heads, self.head_dim,
+        ).unbind(dim=1)
+        q, k = apply_rotary_pos_emb_vision(q, k, *position_embeddings)
+        output = flash_attn_varlen_func(
+            q.contiguous(), k.contiguous(), v.contiguous(), cu_seqlens, cu_seqlens,
+            max_seqlen, max_seqlen, causal=False,
+        )
+        return self.proj(output.flatten(1))
+
+
+def build_vision_tower(config, tensor_parallel):
+    config._attn_implementation = "sdpa"
+    tower = Qwen3VLVisionModel(config)
+    if tensor_parallel:
+        for block in tower.blocks:
+            block.attn = VisionTPAttention(config.hidden_size, config.num_heads)
+        for mlp in [*(block.mlp for block in tower.blocks), tower.merger, *tower.deepstack_merger_list]:
+            first, second = mlp.linear_fc1, mlp.linear_fc2
+            mlp.linear_fc1 = ColumnParallelLinear(first.in_features, first.out_features, bias=True)
+            mlp.linear_fc2 = RowParallelLinear(second.in_features, second.out_features, bias=True)
+    return tower
+
+
 class PagedQwen3VL(Qwen3ForCausalLM):
-    def __init__(self, config, rank):
+    def __init__(self, config, rank, *, vision_tensor_parallel=False):
         nn.Module.__init__(self)
         text = copy(config.text_config)
         # Existing Qwen3 layers construct a text rotation table. This model
@@ -32,9 +72,8 @@ class PagedQwen3VL(Qwen3ForCausalLM):
         rotation = MultimodalRotary()
         for layer in self.model.language_model.layers:
             layer.self_attn.rotary_emb = rotation
-        if rank == 0:
-            config.vision_config._attn_implementation = "sdpa"
-            self.model.visual = Qwen3VLVisionModel(config.vision_config)
+        if rank == 0 or vision_tensor_parallel:
+            self.model.visual = build_vision_tower(config.vision_config, vision_tensor_parallel)
         self.lm_head = ParallelLMHead(text.vocab_size, text.hidden_size)
         if text.tie_word_embeddings or config.tie_word_embeddings:
             self.lm_head.weight.data = self.model.language_model.embed_tokens.weight.data
