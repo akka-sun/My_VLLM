@@ -898,3 +898,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-29：用 512-token 输出上限重跑四卡评测
 
 将两种 Native SLO 入口的默认输出上限及项目约定从 1024 改为 512。结束旧暂停队列，保留已生成基线，按 `--requests 128 --concurrency 32 --output-tokens 512 --stop-on-eos` 重启五组。新文本基线使用同一聊天模板和 EOS 停止规则，后两组只切换分块或词表缓存。进展页按日志刷新，结果待五组落盘后核对并汇总到原报告。提交标题 `bench: rerun four-GPU SLO with 512-token outputs`，目标分支 `origin/main`。
+
+### 512-token 重测的文本阶段结果
+
+已验证三组输入哈希一致，每组 128 条、并发上限 32、512-token 上限，缓存开关的输出哈希一致。ITL P99 从分块关的 290.14 ms 降到分块开的 173.55 ms，加缓存后为 130.41 ms。原始文本数据和阶段结论已入库，图文两组仍在执行。提交标题 `bench: archive 512-token text comparisons`，目标分支 `origin/main`。
