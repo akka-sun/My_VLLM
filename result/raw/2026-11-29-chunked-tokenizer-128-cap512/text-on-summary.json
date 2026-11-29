@@ -1,0 +1,1336 @@
+{
+  "requests": 128,
+  "output_tokens": 54703,
+  "tpot_samples": 128,
+  "seconds": 164.3096383791417,
+  "itl_samples": 54575,
+  "itl_p99_ms": 173.55386819690466,
+  "ttft_p95_ms": 2640.3847532346845,
+  "output_tokens_per_second": 332.9263002440171,
+  "tpot_ms": [
+    84.56341948163369,
+    84.77377213575706,
+    81.24158742114057,
+    81.995965571553,
+    80.89465255358797,
+    80.89465255358797,
+    81.01354636171735,
+    80.89465255358797,
+    80.89465255358797,
+    80.89405233494756,
+    81.01354636171735,
+    80.89465255358797,
+    82.34075276545228,
+    80.89465255358797,
+    76.77181892963023,
+    80.89465255358797,
+    80.89465255358797,
+    83.28541992126371,
+    81.26193607579589,
+    81.18611075705803,
+    82.59140393231064,
+    80.10859414935112,
+    81.5890288151757,
+    81.18611075705803,
+    81.18611075705803,
+    374.0744339302182,
+    76.9990880990748,
+    81.01354636171735,
+    79.66267960739046,
+    81.01354636171735,
+    81.8513253167884,
+    81.29074605484357,
+    81.24158742114057,
+    77.73668157090316,
+    81.87716626316134,
+    82.26189921097921,
+    83.35276112945151,
+    85.2174532608731,
+    81.7890792370659,
+    81.99611030438817,
+    82.48398908198716,
+    74.44015455742677,
+    81.6211336439953,
+    81.60076348690605,
+    81.49039771393262,
+    81.41016919865709,
+    77.69677365843772,
+    80.46814652593577,
+    80.46814652593577,
+    80.46814652593577,
+    79.63282747263428,
+    81.62413489007386,
+    80.46814652593577,
+    80.46814652593577,
+    79.18522211699336,
+    82.44575112281989,
+    80.55724503213645,
+    82.5486778080262,
+    79.18522211699336,
+    79.9497912570455,
+    79.9497912570455,
+    79.87803904933823,
+    79.18522211699336,
+    77.46035017052226,
+    79.38044408150382,
+    79.26203245242398,
+    79.80862689257368,
+    80.08756223198486,
+    80.34358782340169,
+    80.61729314389275,
+    80.12076149787572,
+    80.13766313813728,
+    80.18578749529128,
+    80.23037099682247,
+    80.58101075123668,
+    80.78466196327585,
+    80.68172051890255,
+    80.68994207056184,
+    81.02664167385862,
+    73.097782128531,
+    80.88444137796323,
+    83.57561439371261,
+    82.16502110185432,
+    80.68211974645372,
+    137.7439963582315,
+    80.15744523336626,
+    84.24474577338475,
+    80.1557343380499,
+    80.15744523336626,
+    80.15263033028393,
+    78.86137866365874,
+    79.80469263062143,
+    79.55759968025401,
+    79.30238116641917,
+    78.18560078084002,
+    78.87753110721233,
+    78.30349734479492,
+    78.30349734479492,
+    90.05824327468872,
+    86.42857599382599,
+    77.8146327700375,
+    77.58285761346089,
+    77.3746230386183,
+    77.13279832125352,
+    76.99607821692082,
+    76.82954000973672,
+    76.25771614079548,
+    76.94012404117785,
+    75.66744602356405,
+    79.77978919246574,
+    74.72053075067102,
+    74.72053075067102,
+    74.39697574488746,
+    75.02997136267226,
+    72.69833485285442,
+    77.95019879203696,
+    73.49330898184773,
+    77.32963649388611,
+    72.92778215347379,
+    75.58698108785342,
+    72.91997603364945,
+    72.77874107456195,
+    75.68592132523287,
+    72.46486834295126,
+    73.03980110056422,
+    73.01461232421508,
+    72.63908641678947,
+    72.64334233131427
+  ],
+  "tpot_slo_over": {
+    "10": 128,
+    "20": 128,
+    "30": 128,
+    "50": 128,
+    "100": 2,
+    "200": 1
+  },
+  "output_cap": 512,
+  "requests_at_cap": 85,
+  "ignore_eos": false,
+  "eos_token_ids": [
+    151643,
+    151645
+  ],
+  "requests_stopped_by_eos": 43,
+  "output_sha256": "ef1802a3e82bedf3929c9dc9188448a48fa669ba18c9b00f634de6f60726a313",
+  "steps": 2053,
+  "pure_decode_steps": 1904,
+  "partial_prefill_steps": 135,
+  "preemptions": 0,
+  "chat_template": true,
+  "cache_tokenizer_length": false,
+  "model": "../models/Qwen--Qwen3-14B",
+  "options": {
+    "tensor_parallel_size": 4,
+    "enforce_eager": true,
+    "max_model_len": 2290,
+    "max_num_batched_tokens": 2290,
+    "max_num_seqs": 32,
+    "gpu_memory_utilization": 0.86,
+    "long_prefill_token_threshold": 256,
+    "enable_chunked_prefill": true,
+    "distributed_port": 24784
+  },
+  "seed": 42,
+  "concurrency": 32,
+  "workload_sha256": "79c92757975ce6f6fd08145e84ed2f3b52eb7474b54d301f2e89bd3fbbf9b7f9",
+  "admission_p50_ms": 55.215592961758375,
+  "admission_p95_ms": 67.41319503635168,
+  "request_throughput": 0.7790169904984039,
+  "tpot_p95_ms": 84.56341948163369,
+  "rows": [
+    {
+      "input_tokens": 169,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 382,
+      "ttft_ms": 199.58936795592308,
+      "latency_ms": 43411.49672307074,
+      "admission_ms": 53.8991941139102
+    },
+    {
+      "input_tokens": 71,
+      "output_tokens": 491,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 145.68440429866314,
+      "latency_ms": 41684.83275081962,
+      "admission_ms": 49.222592264413834
+    },
+    {
+      "input_tokens": 1513,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 16,
+      "ttft_ms": 3810.655320994556,
+      "latency_ms": 45325.10649319738,
+      "admission_ms": 50.77897384762764
+    },
+    {
+      "input_tokens": 61,
+      "output_tokens": 312,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1826.8661890178919,
+      "latency_ms": 27327.611481770873,
+      "admission_ms": 46.90845590084791
+    },
+    {
+      "input_tokens": 44,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 6925,
+      "ttft_ms": 1779.955248348415,
+      "latency_ms": 43117.12270323187,
+      "admission_ms": 47.584524378180504
+    },
+    {
+      "input_tokens": 56,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 12,
+      "ttft_ms": 1732.3690447956324,
+      "latency_ms": 43069.53649967909,
+      "admission_ms": 47.97487240284681
+    },
+    {
+      "input_tokens": 737,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 481,
+      "ttft_ms": 2640.3847532346845,
+      "latency_ms": 44038.30694407225,
+      "admission_ms": 52.48748604208231
+    },
+    {
+      "input_tokens": 75,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 9420,
+      "ttft_ms": 1631.8962285295129,
+      "latency_ms": 42969.06368341297,
+      "admission_ms": 55.465455166995525
+    },
+    {
+      "input_tokens": 215,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 474,
+      "ttft_ms": 1576.428247615695,
+      "latency_ms": 42913.59570249915,
+      "admission_ms": 46.31349816918373
+    },
+    {
+      "input_tokens": 46,
+      "output_tokens": 411,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1530.1124649122357,
+      "latency_ms": 34696.673922240734,
+      "admission_ms": 48.420531675219536
+    },
+    {
+      "input_tokens": 746,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 33819,
+      "ttft_ms": 2437.681625597179,
+      "latency_ms": 43835.60381643474,
+      "admission_ms": 48.02077915519476
+    },
+    {
+      "input_tokens": 153,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 20042,
+      "ttft_ms": 1433.664950542152,
+      "latency_ms": 42770.83240542561,
+      "admission_ms": 43.915179558098316
+    },
+    {
+      "input_tokens": 245,
+      "output_tokens": 267,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1389.7477518767118,
+      "latency_ms": 23292.387987487018,
+      "admission_ms": 44.35766860842705
+    },
+    {
+      "input_tokens": 226,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 3460,
+      "ttft_ms": 1345.3883873298764,
+      "latency_ms": 42682.55584221333,
+      "admission_ms": 46.86613753437996
+    },
+    {
+      "input_tokens": 1722,
+      "output_tokens": 272,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 3385.0260097533464,
+      "latency_ms": 24190.18893968314,
+      "admission_ms": 46.7773899435997
+    },
+    {
+      "input_tokens": 51,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 315,
+      "ttft_ms": 1251.72118563205,
+      "latency_ms": 42588.888640515506,
+      "admission_ms": 42.88043826818466
+    },
+    {
+      "input_tokens": 44,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 262,
+      "ttft_ms": 1208.8381825014949,
+      "latency_ms": 42546.00563738495,
+      "admission_ms": 44.741357676684856
+    },
+    {
+      "input_tokens": 106,
+      "output_tokens": 177,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1640.9013010561466,
+      "latency_ms": 16299.13520719856,
+      "admission_ms": 44.69674173742533
+    },
+    {
+      "input_tokens": 920,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 8886,
+      "ttft_ms": 2718.4131797403097,
+      "latency_ms": 44243.26251447201,
+      "admission_ms": 46.01304791867733
+    },
+    {
+      "input_tokens": 124,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 304,
+      "ttft_ms": 1550.175242125988,
+      "latency_ms": 43036.27783898264,
+      "admission_ms": 42.27610491216183
+    },
+    {
+      "input_tokens": 72,
+      "output_tokens": 201,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1507.8949620947242,
+      "latency_ms": 18026.175748556852,
+      "admission_ms": 46.06814403086901
+    },
+    {
+      "input_tokens": 93,
+      "output_tokens": 416,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1461.8251286447048,
+      "latency_ms": 34706.89170062542,
+      "admission_ms": 48.4999930486083
+    },
+    {
+      "input_tokens": 1464,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 555,
+      "ttft_ms": 3023.022413253784,
+      "latency_ms": 44715.01613780856,
+      "admission_ms": 44.415708631277084
+    },
+    {
+      "input_tokens": 49,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 25,
+      "ttft_ms": 1368.9057035371661,
+      "latency_ms": 42855.00830039382,
+      "admission_ms": 41.81463271379471
+    },
+    {
+      "input_tokens": 51,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1355,
+      "ttft_ms": 1327.0890079438686,
+      "latency_ms": 42813.19160480052,
+      "admission_ms": 44.79965195059776
+    },
+    {
+      "input_tokens": 98,
+      "output_tokens": 4,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1282.2866858914495,
+      "latency_ms": 2404.509987682104,
+      "admission_ms": 47.60807007551193
+    },
+    {
+      "input_tokens": 1034,
+      "output_tokens": 382,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 2690.877504646778,
+      "latency_ms": 32027.530070394278,
+      "admission_ms": 45.645211823284626
+    },
+    {
+      "input_tokens": 46,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 7683,
+      "ttft_ms": 1668.2169437408447,
+      "latency_ms": 43066.13913457841,
+      "admission_ms": 43.430802412331104
+    },
+    {
+      "input_tokens": 150,
+      "output_tokens": 268,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1624.78409986943,
+      "latency_ms": 22894.719555042684,
+      "admission_ms": 46.36663291603327
+    },
+    {
+      "input_tokens": 128,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 3004,
+      "ttft_ms": 1578.4153919667006,
+      "latency_ms": 42976.33758280426,
+      "admission_ms": 45.3327065333724
+    },
+    {
+      "input_tokens": 1295,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 230,
+      "ttft_ms": 2780.9180105105042,
+      "latency_ms": 44606.945247389376,
+      "admission_ms": 47.53003362566233
+    },
+    {
+      "input_tokens": 49,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 2480,
+      "ttft_ms": 1822.2671430557966,
+      "latency_ms": 43361.83837708086,
+      "admission_ms": 42.88878384977579
+    },
+    {
+      "input_tokens": 114,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 323,
+      "ttft_ms": 333.90677720308304,
+      "latency_ms": 41848.35794940591,
+      "admission_ms": 77.70950626581907
+    },
+    {
+      "input_tokens": 175,
+      "output_tokens": 280,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 163.4676493704319,
+      "latency_ms": 21852.001807652414,
+      "admission_ms": 67.24528316408396
+    },
+    {
+      "input_tokens": 832,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 457,
+      "ttft_ms": 385.6407403945923,
+      "latency_ms": 42224.87270087004,
+      "admission_ms": 51.4539647847414
+    },
+    {
+      "input_tokens": 76,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 4249,
+      "ttft_ms": 173.51965699344873,
+      "latency_ms": 42209.350153803825,
+      "admission_ms": 67.37289857119322
+    },
+    {
+      "input_tokens": 50,
+      "output_tokens": 402,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 149.25539959222078,
+      "latency_ms": 33573.71261250228,
+      "admission_ms": 50.91360677033663
+    },
+    {
+      "input_tokens": 60,
+      "output_tokens": 312,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 148.74199591577053,
+      "latency_ms": 26651.369960047305,
+      "admission_ms": 53.31427324563265
+    },
+    {
+      "input_tokens": 1155,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 950,
+      "ttft_ms": 475.4309384152293,
+      "latency_ms": 42269.650428555906,
+      "admission_ms": 54.28421497344971
+    },
+    {
+      "input_tokens": 113,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 19324,
+      "ttft_ms": 163.79538644105196,
+      "latency_ms": 42063.807751983404,
+      "admission_ms": 67.41319503635168
+    },
+    {
+      "input_tokens": 172,
+      "output_tokens": 464,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 161.66536137461662,
+      "latency_ms": 38351.752306334674,
+      "admission_ms": 62.485539354383945
+    },
+    {
+      "input_tokens": 220,
+      "output_tokens": 4,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 157.98186045140028,
+      "latency_ms": 381.3023241236806,
+      "admission_ms": 60.00999826937914
+    },
+    {
+      "input_tokens": 829,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 25,
+      "ttft_ms": 397.66034204512835,
+      "latency_ms": 42106.05963412672,
+      "admission_ms": 57.44798947125673
+    },
+    {
+      "input_tokens": 166,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1416,
+      "ttft_ms": 172.20779322087765,
+      "latency_ms": 41870.197935029864,
+      "admission_ms": 68.69427300989628
+    },
+    {
+      "input_tokens": 55,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 481,
+      "ttft_ms": 155.10709956288338,
+      "latency_ms": 41796.70033138245,
+      "admission_ms": 58.802622370421886
+    },
+    {
+      "input_tokens": 76,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 15,
+      "ttft_ms": 165.1432914659381,
+      "latency_ms": 41765.73975197971,
+      "admission_ms": 66.59506633877754
+    },
+    {
+      "input_tokens": 1359,
+      "output_tokens": 258,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 2441.2862807512283,
+      "latency_ms": 22409.357110969722,
+      "admission_ms": 56.6912442445755
+    },
+    {
+      "input_tokens": 131,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1075,
+      "ttft_ms": 569.0026618540287,
+      "latency_ms": 41688.225536607206,
+      "admission_ms": 46.70106992125511
+    },
+    {
+      "input_tokens": 56,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 3989,
+      "ttft_ms": 522.2999732941389,
+      "latency_ms": 41641.522848047316,
+      "admission_ms": 48.7337252125144
+    },
+    {
+      "input_tokens": 82,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 394,
+      "ttft_ms": 473.5641647130251,
+      "latency_ms": 41592.7870394662,
+      "admission_ms": 45.33770028501749
+    },
+    {
+      "input_tokens": 1212,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 7718,
+      "ttft_ms": 1912.7732180058956,
+      "latency_ms": 42605.14805652201,
+      "admission_ms": 49.821908585727215
+    },
+    {
+      "input_tokens": 99,
+      "output_tokens": 339,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 378.4004459157586,
+      "latency_ms": 27967.35803876072,
+      "admission_ms": 53.10016870498657
+    },
+    {
+      "input_tokens": 49,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 63,
+      "ttft_ms": 325.2985319122672,
+      "latency_ms": 41444.521406665444,
+      "admission_ms": 53.02733462303877
+    },
+    {
+      "input_tokens": 51,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 364,
+      "ttft_ms": 272.26851787418127,
+      "latency_ms": 41391.49139262736,
+      "admission_ms": 55.894567631185055
+    },
+    {
+      "input_tokens": 1778,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 118,
+      "ttft_ms": 2284.7041822969913,
+      "latency_ms": 42748.3526840806,
+      "admission_ms": 54.842027835547924
+    },
+    {
+      "input_tokens": 116,
+      "output_tokens": 241,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 336.1231219023466,
+      "latency_ms": 20123.103391379118,
+      "admission_ms": 54.003055207431316
+    },
+    {
+      "input_tokens": 119,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 525,
+      "ttft_ms": 282.1182934567332,
+      "latency_ms": 41446.87050487846,
+      "admission_ms": 58.009917847812176
+    },
+    {
+      "input_tokens": 73,
+      "output_tokens": 149,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 478.33176609128714,
+      "latency_ms": 12695.536081679165,
+      "admission_ms": 56.698388420045376
+    },
+    {
+      "input_tokens": 1306,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 729,
+      "ttft_ms": 1837.0003001764417,
+      "latency_ms": 42300.64880196005,
+      "admission_ms": 54.63753826916218
+    },
+    {
+      "input_tokens": 47,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 26,
+      "ttft_ms": 366.99077021330595,
+      "latency_ms": 41221.33410256356,
+      "admission_ms": 49.74809940904379
+    },
+    {
+      "input_tokens": 44,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 340,
+      "ttft_ms": 317.2400500625372,
+      "latency_ms": 41171.58338241279,
+      "admission_ms": 59.22404956072569
+    },
+    {
+      "input_tokens": 57,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 653,
+      "ttft_ms": 291.56259540468454,
+      "latency_ms": 41109.240549616516,
+      "admission_ms": 54.58438955247402
+    },
+    {
+      "input_tokens": 910,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 16,
+      "ttft_ms": 1123.7333677709103,
+      "latency_ms": 41587.38186955452,
+      "admission_ms": 56.24364037066698
+    },
+    {
+      "input_tokens": 70,
+      "output_tokens": 357,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 330.8137087151408,
+      "latency_ms": 27906.698369421065,
+      "admission_ms": 57.181382551789284
+    },
+    {
+      "input_tokens": 55,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 47,
+      "ttft_ms": 273.6298246309161,
+      "latency_ms": 40837.03675027937,
+      "admission_ms": 56.11805897206068
+    },
+    {
+      "input_tokens": 79,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 11,
+      "ttft_ms": 251.3255588710308,
+      "latency_ms": 40754.224142059684,
+      "admission_ms": 57.08765797317028
+    },
+    {
+      "input_tokens": 1746,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 4188,
+      "ttft_ms": 722.1856210380793,
+      "latency_ms": 41504.39396314323,
+      "admission_ms": 58.7855214253068
+    },
+    {
+      "input_tokens": 51,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 12,
+      "ttft_ms": 165.83919432014227,
+      "latency_ms": 41090.583494864404,
+      "admission_ms": 69.756711833179
+    },
+    {
+      "input_tokens": 45,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 771,
+      "ttft_ms": 157.07744378596544,
+      "latency_ms": 41212.65082154423,
+      "admission_ms": 57.85931460559368
+    },
+    {
+      "input_tokens": 209,
+      "output_tokens": 467,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 146.35389484465122,
+      "latency_ms": 37714.01249989867,
+      "admission_ms": 53.230782970786095
+    },
+    {
+      "input_tokens": 1709,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 256,
+      "ttft_ms": 680.8830006048083,
+      "latency_ms": 41622.5921260193,
+      "admission_ms": 67.62341223657131
+    },
+    {
+      "input_tokens": 114,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 23863,
+      "ttft_ms": 152.39588264375925,
+      "latency_ms": 41102.74174623191,
+      "admission_ms": 57.081177830696106
+    },
+    {
+      "input_tokens": 134,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 369,
+      "ttft_ms": 148.41267094016075,
+      "latency_ms": 41123.350081034005,
+      "admission_ms": 55.35448528826237
+    },
+    {
+      "input_tokens": 49,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 12986,
+      "ttft_ms": 153.58409751206636,
+      "latency_ms": 41151.30367688835,
+      "admission_ms": 57.37307481467724
+    },
+    {
+      "input_tokens": 913,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 12326,
+      "ttft_ms": 388.48454877734184,
+      "latency_ms": 41565.38104265928,
+      "admission_ms": 55.367570370435715
+    },
+    {
+      "input_tokens": 47,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 671,
+      "ttft_ms": 156.37284982949495,
+      "latency_ms": 41437.335113063455,
+      "admission_ms": 59.04151126742363
+    },
+    {
+      "input_tokens": 56,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 44364,
+      "ttft_ms": 163.93344569951296,
+      "latency_ms": 41392.29263085872,
+      "admission_ms": 67.5665270537138
+    },
+    {
+      "input_tokens": 55,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 5029,
+      "ttft_ms": 145.77912539243698,
+      "latency_ms": 41378.33952344954,
+      "admission_ms": 50.3255520015955
+    },
+    {
+      "input_tokens": 1552,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 2118,
+      "ttft_ms": 636.5689532831311,
+      "latency_ms": 42041.182848624885,
+      "admission_ms": 59.71869919449091
+    },
+    {
+      "input_tokens": 79,
+      "output_tokens": 24,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 148.43258168548346,
+      "latency_ms": 1829.6815706416965,
+      "admission_ms": 53.95790748298168
+    },
+    {
+      "input_tokens": 46,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 678,
+      "ttft_ms": 146.90752420574427,
+      "latency_ms": 41478.85706834495,
+      "admission_ms": 52.98083461821079
+    },
+    {
+      "input_tokens": 47,
+      "output_tokens": 235,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 150.89299716055393,
+      "latency_ms": 19707.586765289307,
+      "admission_ms": 55.07670063525438
+    },
+    {
+      "input_tokens": 1046,
+      "output_tokens": 395,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 470.88334895670414,
+      "latency_ms": 32843.90166308731,
+      "admission_ms": 54.813794791698456
+    },
+    {
+      "input_tokens": 55,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 44364,
+      "ttft_ms": 149.92619585245848,
+      "latency_ms": 41378.48938629031,
+      "admission_ms": 56.145829148590565
+    },
+    {
+      "input_tokens": 69,
+      "output_tokens": 20,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 436.4960277453065,
+      "latency_ms": 3053.631958551705,
+      "admission_ms": 57.081728242337704
+    },
+    {
+      "input_tokens": 148,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 368,
+      "ttft_ms": 379.41194139420986,
+      "latency_ms": 41339.86645564437,
+      "admission_ms": 56.646453216671944
+    },
+    {
+      "input_tokens": 1267,
+      "output_tokens": 93,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 1146.0006441920996,
+      "latency_ms": 8896.517255343497,
+      "admission_ms": 57.29958601295948
+    },
+    {
+      "input_tokens": 78,
+      "output_tokens": 488,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 265.46128559857607,
+      "latency_ms": 39301.303908228874,
+      "admission_ms": 58.79729241132736
+    },
+    {
+      "input_tokens": 64,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 4345,
+      "ttft_ms": 206.66187535971403,
+      "latency_ms": 41167.11638960987,
+      "admission_ms": 52.95517202466726
+    },
+    {
+      "input_tokens": 116,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 220,
+      "ttft_ms": 167.91771724820137,
+      "latency_ms": 41125.91181602329,
+      "admission_ms": 57.09692370146513
+    },
+    {
+      "input_tokens": 1054,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 16771,
+      "ttft_ms": 1024.6372753754258,
+      "latency_ms": 41322.801772505045,
+      "admission_ms": 56.86596408486366
+    },
+    {
+      "input_tokens": 81,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 77131,
+      "ttft_ms": 198.02479725331068,
+      "latency_ms": 40978.222731500864,
+      "admission_ms": 48.50112646818161
+    },
+    {
+      "input_tokens": 74,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 6008,
+      "ttft_ms": 198.24052788317204,
+      "latency_ms": 40852.17396449298,
+      "admission_ms": 53.80926188081503
+    },
+    {
+      "input_tokens": 96,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 16,
+      "ttft_ms": 202.04006135463715,
+      "latency_ms": 40725.55683739483,
+      "admission_ms": 53.37726417928934
+    },
+    {
+      "input_tokens": 1017,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 11,
+      "ttft_ms": 858.7400009855628,
+      "latency_ms": 40811.581999994814,
+      "admission_ms": 55.874645709991455
+    },
+    {
+      "input_tokens": 160,
+      "output_tokens": 284,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 178.4061612561345,
+      "latency_ms": 22500.747464597225,
+      "admission_ms": 55.77626824378967
+    },
+    {
+      "input_tokens": 249,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 69954,
+      "ttft_ms": 357.08572529256344,
+      "latency_ms": 40370.17286848277,
+      "admission_ms": 54.92767319083214
+    },
+    {
+      "input_tokens": 87,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 25,
+      "ttft_ms": 302.15536430478096,
+      "latency_ms": 40315.242507494986,
+      "admission_ms": 57.97645077109337
+    },
+    {
+      "input_tokens": 1396,
+      "output_tokens": 11,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 710.038979537785,
+      "latency_ms": 1610.6214122846723,
+      "admission_ms": 53.02917119115591
+    },
+    {
+      "input_tokens": 53,
+      "output_tokens": 13,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 162.2582720592618,
+      "latency_ms": 1199.4011839851737,
+      "admission_ms": 66.55893009155989
+    },
+    {
+      "input_tokens": 65,
+      "output_tokens": 411,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 152.45763398706913,
+      "latency_ms": 32056.457069702446,
+      "admission_ms": 56.5128643065691
+    },
+    {
+      "input_tokens": 235,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1181,
+      "ttft_ms": 152.25249156355858,
+      "latency_ms": 39797.092732042074,
+      "admission_ms": 56.41437694430351
+    },
+    {
+      "input_tokens": 969,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1769,
+      "ttft_ms": 389.21866845339537,
+      "latency_ms": 39927.651041187346,
+      "admission_ms": 53.847020491957664
+    },
+    {
+      "input_tokens": 61,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 2413,
+      "ttft_ms": 149.7181747108698,
+      "latency_ms": 39564.57811687142,
+      "admission_ms": 53.94439306110144
+    },
+    {
+      "input_tokens": 145,
+      "output_tokens": 508,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 151.2987334281206,
+      "latency_ms": 39188.31038940698,
+      "admission_ms": 54.26020547747612
+    },
+    {
+      "input_tokens": 72,
+      "output_tokens": 200,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 155.33122699707747,
+      "latency_ms": 15444.409688934684,
+      "admission_ms": 58.93149320036173
+    },
+    {
+      "input_tokens": 1007,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 198,
+      "ttft_ms": 396.81034814566374,
+      "latency_ms": 39364.50329609215,
+      "admission_ms": 60.788996517658234
+    },
+    {
+      "input_tokens": 60,
+      "output_tokens": 427,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 150.3782980144024,
+      "latency_ms": 32926.87113955617,
+      "admission_ms": 54.75794058293104
+    },
+    {
+      "input_tokens": 51,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 565,
+      "ttft_ms": 151.07331704348326,
+      "latency_ms": 38817.13823508471,
+      "admission_ms": 55.62168080359697
+    },
+    {
+      "input_tokens": 82,
+      "output_tokens": 124,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 162.91246842592955,
+      "latency_ms": 9975.826539099216,
+      "admission_ms": 68.12027283012867
+    },
+    {
+      "input_tokens": 1090,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 2887,
+      "ttft_ms": 544.499752111733,
+      "latency_ms": 38726.69096570462,
+      "admission_ms": 57.305315509438515
+    },
+    {
+      "input_tokens": 99,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 1212,
+      "ttft_ms": 151.09140239655972,
+      "latency_ms": 38333.28261598945,
+      "admission_ms": 55.66254537552595
+    },
+    {
+      "input_tokens": 62,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 320,
+      "ttft_ms": 151.51609107851982,
+      "latency_ms": 38168.37069671601,
+      "admission_ms": 56.31260573863983
+    },
+    {
+      "input_tokens": 143,
+      "output_tokens": 410,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 155.2549572661519,
+      "latency_ms": 30842.513244599104,
+      "admission_ms": 60.64138188958168
+    },
+    {
+      "input_tokens": 1066,
+      "output_tokens": 4,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 468.76145899295807,
+      "latency_ms": 686.8564635515213,
+      "admission_ms": 56.46934360265732
+    },
+    {
+      "input_tokens": 132,
+      "output_tokens": 194,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 158.1983007490635,
+      "latency_ms": 15202.586667612195,
+      "admission_ms": 59.147546999156475
+    },
+    {
+      "input_tokens": 147,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 476,
+      "ttft_ms": 150.05457866936922,
+      "latency_ms": 37705.135468393564,
+      "admission_ms": 55.86867034435272
+    },
+    {
+      "input_tokens": 89,
+      "output_tokens": 179,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 149.98455345630646,
+      "latency_ms": 13914.659849368036,
+      "admission_ms": 56.288400664925575
+    },
+    {
+      "input_tokens": 1655,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 3551,
+      "ttft_ms": 725.6168583407998,
+      "latency_ms": 37991.71353876591,
+      "admission_ms": 59.141017496585846
+    },
+    {
+      "input_tokens": 69,
+      "output_tokens": 108,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 160.8941787853837,
+      "latency_ms": 8248.7011551857,
+      "admission_ms": 56.80073145776987
+    },
+    {
+      "input_tokens": 66,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 220,
+      "ttft_ms": 148.91356322914362,
+      "latency_ms": 37411.02131642401,
+      "admission_ms": 54.92291785776615
+    },
+    {
+      "input_tokens": 47,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 4752,
+      "ttft_ms": 149.21023976057768,
+      "latency_ms": 37339.14692886174,
+      "admission_ms": 55.6681863963604
+    },
+    {
+      "input_tokens": 954,
+      "output_tokens": 122,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 389.2277581617236,
+      "latency_ms": 9547.2242385149,
+      "admission_ms": 56.624011136591434
+    },
+    {
+      "input_tokens": 169,
+      "output_tokens": 459,
+      "stop_reason": "eos",
+      "last_token_id": 151645,
+      "ttft_ms": 147.00313284993172,
+      "latency_ms": 33335.91283392161,
+      "admission_ms": 52.827876061201096
+    },
+    {
+      "input_tokens": 98,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 8224,
+      "ttft_ms": 148.55428971350193,
+      "latency_ms": 37471.892652101815,
+      "admission_ms": 56.43191188573837
+    },
+    {
+      "input_tokens": 85,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 18563,
+      "ttft_ms": 151.5771159902215,
+      "latency_ms": 37462.04401366413,
+      "admission_ms": 56.602196767926216
+    },
+    {
+      "input_tokens": 1376,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 279,
+      "ttft_ms": 634.8851528018713,
+      "latency_ms": 37753.45831178129,
+      "admission_ms": 56.654312647879124
+    },
+    {
+      "input_tokens": 49,
+      "output_tokens": 512,
+      "stop_reason": "length",
+      "last_token_id": 52,
+      "ttft_ms": 165.35848006606102,
+      "latency_ms": 37286.106411367655,
+      "admission_ms": 65.23934472352266
+    }
+  ]
+}

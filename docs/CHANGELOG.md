@@ -906,3 +906,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ### 图文阶段耗时分析
 
 核对图文分块关闭组 128 条结果，耗时 969.08 秒，输出 15,708 token，仅 2 条触顶。结合 `VisualEngine.step()` 的逐请求前向和四卡分层路径解释吞吐差异。图文没有阶段耗时剖析，当前结论区分实现上的原因和实测占比。提交标题 `docs: explain four-GPU visual benchmark runtime`，目标分支 `origin/main`。
+
+## 2026-11-29：剖析图文 32 并发的阶段耗时
+
+使用与图文分块关闭组相同的 128 条 TextVQA、512-token 上限，分别同步测量视觉编码、Prefill、Decode、LM head 及其余开销。核对输入哈希、48 步计时闭合与调用数。举例，28 个 32 路纯 Decode 步仍各执行 32 次语言模型前向，步时中位 1.917 秒。采样窗口内语言 Decode 69.312/76.698 秒，占 90.37%。阶段之间插入同步，统计不拆分 GPU 内核或 PCIe 传输。补归档上一轮正式图文开启组及五组汇总。提交标题 `bench: profile four-GPU visual decode phases`，目标分支 `origin/main`。
