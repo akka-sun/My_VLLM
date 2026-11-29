@@ -902,3 +902,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ### 512-token 重测的文本阶段结果
 
 已验证三组输入哈希一致，每组 128 条、并发上限 32、512-token 上限，缓存开关的输出哈希一致。ITL P99 从分块关的 290.14 ms 降到分块开的 173.55 ms，加缓存后为 130.41 ms。原始文本数据和阶段结论已入库，图文两组仍在执行。提交标题 `bench: archive 512-token text comparisons`，目标分支 `origin/main`。
+
+### 图文阶段耗时分析
+
+核对图文分块关闭组 128 条结果，耗时 969.08 秒，输出 15,708 token，仅 2 条触顶。结合 `VisualEngine.step()` 的逐请求前向和四卡分层路径解释吞吐差异。图文没有阶段耗时剖析，当前结论区分实现上的原因和实测占比。提交标题 `docs: explain four-GPU visual benchmark runtime`，目标分支 `origin/main`。
