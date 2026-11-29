@@ -856,3 +856,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 - `summarize` 单独统计实际输出和 TPOT 样本数。例如首 token 就是 EOS 时仍计 TTFT，缺少相邻输出时 ITL 分位数为 null。大样本结果保留每条请求的延迟摘要，方便归档。
 
 验证：`tests/test_benchmarks.py` 共 7 项通过，覆盖 EOS 单 token 统计。全量 GPU 指标以本轮归档为准。提交标题 `bench: scale four-GPU SLO workloads to 512 requests`，目标分支 `origin/main`。
+
+## 2026-11-29：固定后续压测规模并复测分块与准入
+
+用户确认后续请求评测统一使用每组 512 条、并发上限 32，已写入 `AGENTS.md`。取消前一队列，重新安排四卡对照。文本以 `--no-chunked` 为基线，开启分块后再仅切换 `--cache-tokenizer-length`。例如后两组使用完全相同的 ShareGPT 请求序列。图文以同一批 512 条 TextVQA 请求对比分块开关。相关环境和结果追加到 [运行结果](../result/运行结果.md)。
+
+提交标题 `bench: compare four-GPU chunking and tokenizer length caching`，目标分支 `origin/main`。
