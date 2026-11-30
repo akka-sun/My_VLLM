@@ -966,3 +966,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：复核 P/D 的逐请求解码 SLO
 
 从原始请求的 token 时戳或 `itl_max_ms` 与逐请求 TPOT 统计联合达标。例如图文在 ITL 200 ms、TPOT 100 ms/token 下达标数从 12 到 23，ITL 放宽到 500 ms 则从 107 到 63。核对同模型工作负载哈希，保留 P/D 交接间隔。提交标题 `docs: compare request-level PD decode SLOs`，目标分支 `origin/main`。
+
+## 2026-11-30：核对官方 P/D 的 D 端 SLO 与交接口径
+
+重算官方 P/D 三组 D 端逐请求联合达标数及跨阶段间隔。例如图文 1P3D 在最大 ITL 200 ms 和 TPOT 100 ms/token 下，从 D 首输出算有 127 条达标；P 首就绪至 D 首输出的额外交接诊断则有 0 条满足 200 ms。保留官方实际输出流定义，不拼接。提交标题 `docs: clarify vLLM PD decode SLO timing`，目标分支 `origin/main`。
