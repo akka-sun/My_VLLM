@@ -948,3 +948,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 新增 `benchmarks.vllm_pd_slo`，在经过版本隔离的官方 vLLM 0.11.0 + NIXL 0.6.1 上运行两组 TP2。P 以 `do_remote_decode` 生成一 token 并返回远端页信息，D 用相同请求 ID 接手，以便 NIXL 正确通知释放。举例，预填 690 token 的图文请求在 D 的缓存计数为 689，末尾需要重新前向。首轮不同请求 ID 的实验被停止；正式两模型各 128 条均通过远端前缀命中检查。
 
 文本 157.49 秒、图文 122.36 秒。归档 P、D 阶段起止及请求指标，与本项目 P/D、历史 TP4 同哈希请求比较。保存 P 首 token 与 D 首输出两套口径，并声明 vLLM 结果未拆分纯 UCX 搬运耗时。脚本语法检查、评测回归 7 项及两组 GPU 实测通过。提交标题 `bench: compare official NIXL prefill-decode separation`，目标分支 `origin/main`。
+
+## 2026-11-30：拆分官方 NIXL P/D 壁钟关键路径
+
+从官方两份原始 JSON 的八批时间戳求 P/D 区间交集，并拆开准入、D 首输出前、D 首输出后。例：文本 10.17 秒 P 和 156.16 秒 D 重叠 8.90 秒，阶段和需减去重叠。验证 D 三项耗时之和等于 D 总时间，报告明确 UCX 纯传输尚未单测。提交标题 `docs: break down vLLM NIXL stage timing`，目标分支 `origin/main`。
