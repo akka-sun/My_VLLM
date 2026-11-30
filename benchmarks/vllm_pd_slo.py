@@ -11,6 +11,7 @@ from time import perf_counter
 import traceback
 
 from benchmarks.native_pd import receive
+from benchmarks.pd_slo import run_pipeline
 from benchmarks.native_slo import compact_rows, summarize, workload
 
 
@@ -56,20 +57,25 @@ def worker(conn, devices, role, settings, side_port):
     os.environ['CUDA_VISIBLE_DEVICES'] = devices
     os.environ['VLLM_NIXL_SIDE_CHANNEL_PORT'] = str(side_port)
     try:
+        import torch
+        torch.set_num_threads(2)
         from vllm import LLMEngine, EngineArgs, SamplingParams
         from vllm.config import KVTransferConfig
         from vllm.sampling_params import RequestOutputKind
 
         from vllm import __version__
         prompts, lengths, digest = load_inputs(settings)
-        opts = dict(model=settings['model'], tensor_parallel_size=2, dtype='bfloat16', enforce_eager=True,
+        opts = dict(model=settings['model'], tensor_parallel_size=len(devices.split(',')), dtype='bfloat16', enforce_eager=True,
                     max_model_len=3072, max_num_batched_tokens=2048, max_num_seqs=settings['batch'],
                     enable_chunked_prefill=True, enable_prefix_caching=False,
-                    disable_custom_all_reduce=True, gpu_memory_utilization=.8,
-                    block_size=16, num_gpu_blocks_override=3296,
+                    disable_custom_all_reduce=True, gpu_memory_utilization=.88 if ',' not in devices else .8,
+                    block_size=16, num_gpu_blocks_override=settings['kv_pages'],
                     kv_transfer_config=KVTransferConfig(kv_connector='NixlConnector', kv_role='kv_both'))
         if settings['visual']:
             opts['limit_mm_per_prompt'] = {'image': 1}
+            if opts['tensor_parallel_size'] == 1:
+                # The test is image-only and bounds expanded prompt length.
+                opts.update(limit_mm_per_prompt={'image': 1, 'video': 0}, skip_mm_profiling=True)
         engine = LLMEngine.from_engine_args(EngineArgs(**opts))
 
         def drain(items, mode, warmup=False):
@@ -139,39 +145,55 @@ def main():
     parser.add_argument('--requests', type=int, default=128)
     parser.add_argument('--batch', type=int, default=16)
     parser.add_argument('--output-tokens', type=int, default=512)
+    parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
+    parser.add_argument('--kv-pages', type=int, default=3296)
     args = parser.parse_args()
-    if min(args.requests, args.batch, args.output_tokens) < 1:
+    if min(args.requests, args.batch, args.output_tokens, args.kv_pages) < 1:
         parser.error('request count, microbatch size and output limit must be positive')
+    groups = [group.split(',') for group in args.groups]
+    if len(groups) < 2 or any(len(group) != len(groups[0]) for group in groups) or (
+            len({gpu for group in groups for gpu in group}) != sum(map(len, groups))):
+        parser.error('require equal, disjoint P/D TP groups')
     ctx = mp.get_context('spawn')
     peers = []
     try:
-        for side, devices, port in [('prefill', '0,1', 24850), ('decode', '2,3', 24860)]:
+        for index, devices in enumerate(args.groups):
+            side = 'prefill' if index == 0 else 'decode'
+            port = 24850 + 10 * index
             conn, child = ctx.Pipe()
             process = ctx.Process(target=worker, args=(child, devices, side, vars(args), port))
             process.start()
             child.close()
             peers.append((conn, process))
         ready = [receive(conn) for conn, _ in peers]
-        assert ready[0] == ready[1]
-        p, d = [conn for conn, _ in peers]
+        assert all(info == ready[0] for info in ready)
+        p, *decoders = [conn for conn, _ in peers]
         batches = [list(range(start, min(start+args.batch, args.requests)))
                    for start in range(0,args.requests,args.batch)]
         started = perf_counter()
-        submitted = {0: started}
-        p.send(batches[0])
-        rows, phase_records, generated = [], [], {}
+        submitted, phases = {}, {}
+        rows, generated = [], {}
         matches = 0
-        for batch in range(len(batches)):
-            pre = receive(p)
+
+        def prepare(index, batch):
+            submitted[index] = perf_counter()
+            p.send(batch)
+            return receive(p)
+
+        def consume(d, batch, pre):
             items = [(r['index'], r) for r in pre.pop('rows')]
             handoff = perf_counter()
             d.send(items)
-            if batch + 1 < len(batches):
-                submitted[batch+1] = perf_counter()
-                p.send(batches[batch+1])
             decode = receive(d)
-            pre_by_id = dict(items)
-            for row in decode.pop('rows'):
+            phases[batch] = dict(batch=batch, submitted=submitted[batch], handoff=handoff,
+                                 prefill=pre, decode=decode, items=items, decoder=decoders.index(d))
+            print(f'batch {batch+1}/{len(batches)} complete at {perf_counter()-started:.2f}s', flush=True)
+
+        run_pipeline(batches, decoders, prepare, consume)
+        phase_records = []
+        for batch, record in sorted(phases.items()):
+            pre_by_id = dict(record.pop('items'))
+            for row in record['decode'].pop('rows'):
                 assert row['actual_input_tokens'] == row['input_tokens']
                 src = pre_by_id[row['index']]
                 tokens = row.pop('ids')
@@ -180,14 +202,13 @@ def main():
                 row.update(batch=batch, submit=submitted[batch], prefill_first=src['tokens_ready'][0],
                            remote_pages=len(src['transfer']['remote_block_ids']))
                 rows.append(row)
-            phase_records.append(dict(batch=batch, submitted=submitted[batch], handoff=handoff, prefill=pre, decode=decode))
-            print(f'batch {batch+1}/{len(batches)} complete at {perf_counter()-started:.2f}s', flush=True)
+            phase_records.append(record)
         seconds = perf_counter()-started
         assert len(rows) == args.requests and all(1 <= len(r['tokens_ready']) <= args.output_tokens for r in rows)
         result = summarize(rows, seconds)
-        result.update(model=args.model, dataset=args.dataset, chunked=True, groups=['0,1','2,3'], tp=2,
-                      concurrency=2*args.batch, cap=args.output_tokens, connector='NixlConnector',
-                      nixl_version='0.6.1', kv_page_tokens=16, kv_pages=3296, **ready[0],
+        result.update(model=args.model, dataset=args.dataset, chunked=True, groups=args.groups, tp=len(groups[0]),
+                      concurrency=len(groups)*args.batch, cap=args.output_tokens, connector='NixlConnector',
+                      nixl_version='0.6.1', kv_page_tokens=16, kv_pages=args.kv_pages, **ready[0],
                       first_token_matches=matches, batches=phase_records,
                       output_sha256=hashlib.sha256(json.dumps([generated[i] for i in sorted(generated)]).encode()).hexdigest())
         compact_rows(result)

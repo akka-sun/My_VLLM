@@ -97,3 +97,20 @@ def test_native_slo_counts_first_token_eos_without_tpot():
     assert stats['ttft_p95_ms'] == 100.0
     assert stats['itl_samples'] == stats['tpot_samples'] == 1
     assert stats['tpot_ms'] == [100.0]
+
+
+def test_pd_pipeline_routes_batches_across_decode_replicas():
+    from benchmarks.pd_slo import run_pipeline
+
+    prepared, decoded = [], {}
+
+    def prepare(index, batch):
+        prepared.append(index)
+        return batch * 2
+
+    def decode(worker, index, batch):
+        decoded[index] = (worker, batch)
+
+    run_pipeline([1, 2, 3, 4, 5], ['D0', 'D1', 'D2'], prepare, decode)
+    assert prepared == [0, 1, 2, 3, 4]
+    assert decoded == {0: ('D0', 2), 1: ('D1', 4), 2: ('D2', 6), 3: ('D0', 8), 4: ('D1', 10)}

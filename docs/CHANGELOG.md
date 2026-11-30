@@ -952,3 +952,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：拆分官方 NIXL P/D 壁钟关键路径
 
 从官方两份原始 JSON 的八批时间戳求 P/D 区间交集，并拆开准入、D 首输出前、D 首输出后。例：文本 10.17 秒 P 和 156.16 秒 D 重叠 8.90 秒，阶段和需减去重叠。验证 D 三项耗时之和等于 D 总时间，报告明确 UCX 纯传输尚未单测。提交标题 `docs: break down vLLM NIXL stage timing`，目标分支 `origin/main`。
+
+## 2026-11-30：用一个 Prefill 和三个 Decode 副本重测图文
+
+两种驱动复用 `run_pipeline`，支持一组 P 后跟多组独立 D，按批轮转并保证每个 D 最多在跑一批。例如三组 D 依次负责批次 1、2、3、1，第四批在首组 D 空出后进入。图文 BF16 四张 4090、每批 8、128 条、同等 KV token 容量、开启 Chunked Prefill。官方单卡最大尺寸视频探测启动失败后，限定图片并禁用通用多模态探测完成重试。官方 128 条确认远端 KV 命中，完整测试 147 项通过。Nano-vLLM 80.47 秒、官方 74.95 秒。14B BF16 权重超过单卡显存，没有更改精度或运行 CPU offload。归档见 [运行结果](../result/运行结果.md)。提交标题 `bench: compare one-prefill three-decode vision pipelines`，目标分支 `origin/main`。

@@ -161,7 +161,7 @@ def worker(pipe, devices, settings, port):
             settings['model'], tensor_parallel_size=len(devices.split(',')), distributed_port=port,
             enforce_eager=True, max_model_len=max_len, max_num_batched_tokens=2048,
             enable_chunked_prefill=True, long_prefill_token_threshold=256, max_num_seqs=settings['batch'],
-            gpu_memory_utilization=.8, kv_cache_max_blocks=settings['kv_blocks'],
+            gpu_memory_utilization=.88 if len(devices.split(',')) == 1 else .8, kv_cache_max_blocks=settings['kv_blocks'],
         )
         engine._vocab_size = len(engine.tokenizer)
         engine.scheduler.block_manager.enable_prefix_caching = False
@@ -215,7 +215,7 @@ def stages(settings, devices):
             child.close()
             peers.append((parent, process))
         ready = [receive(pipe) for pipe, _ in peers]
-        assert ready[0] == ready[1], ready
+        assert all(info == ready[0] for info in ready), ready
         yield [pipe for pipe, _ in peers], ready[0]
     finally:
         for pipe, process in peers:
@@ -232,6 +232,22 @@ def stages(settings, devices):
             pipe.close()
 
 
+def run_pipeline(batches, consumers, prepare, consume):
+    """Pipeline one producer and one in-flight microbatch per decoder."""
+    slots = [None] * len(consumers)
+    with ThreadPoolExecutor(max_workers=len(consumers)) as pool:
+        for index, batch in enumerate(batches):
+            payload = prepare(index, batch)
+            slot = index % len(consumers)
+            if slots[slot] is not None:
+                slots[slot].result()
+            slots[slot] = pool.submit(consume, consumers[slot], index, payload)
+        for job in slots:
+            if job is not None:
+                job.result()
+
+
+
 def run_mode(pipes, batches, mode, steps_per_rank):
     results = {}
     origin = perf_counter()
@@ -244,32 +260,30 @@ def run_mode(pipes, batches, mode, steps_per_rank):
                 results[i] = dict(submit=submit, colocated=marks)
                 print(f'{mode} batch {i + 1}/{len(batches)} done', flush=True)
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            jobs = [pool.submit(replica, pipe, range(rank, len(batches), 2)) for rank, pipe in enumerate(pipes)]
+        with ThreadPoolExecutor(max_workers=len(pipes)) as pool:
+            jobs = [pool.submit(replica, pipe, range(rank, len(batches), len(pipes))) for rank, pipe in enumerate(pipes)]
             for job in jobs:
                 job.result()
     else:
-        p, d = pipes
+        p, *decoders = pipes
         with TemporaryDirectory(prefix='nano-pd-slo-', dir='/dev/shm') as directory:
-            def send_prefill(i):
+            def prepare(i, batch):
                 path = str(Path(directory) / str(i))
                 results[i] = dict(submit=perf_counter())
-                p.send(('prefill', batches[i], path))
-                return path
+                p.send(('prefill', batch, path))
+                return path, receive(p)
 
-            path = send_prefill(0)
-            for i in range(len(batches)):
-                pre = receive(p)
-                d.send(('decode', pre['handoff'], path))
-                next_path = send_prefill(i + 1) if i + 1 < len(batches) else None
+            def consume(d, i, payload):
+                path, pre = payload
+                d.send(('decode', pre.pop('handoff'), path))
                 post = receive(d)
                 for rank in range(steps_per_rank):
                     Path(f'{path}.{rank}').unlink(missing_ok=True)
                 post['rows'].extend(pre.pop('completed'))
-                pre.pop('handoff')
-                results[i].update(prefill=pre, decode=post)
+                results[i].update(prefill=pre, decode=post, decoder=decoders.index(d))
                 print(f'{mode} batch {i + 1}/{len(batches)} done', flush=True)
-                path = next_path
+
+            run_pipeline(batches, decoders, prepare, consume)
     seconds = perf_counter() - origin
     rows, traces = [], []
     outputs = {}
@@ -297,13 +311,15 @@ def main():
     parser.add_argument('--requests', type=int, default=128)
     parser.add_argument('--batch', type=int, default=16)
     parser.add_argument('--output-tokens', type=int, default=512)
-    parser.add_argument('--groups', nargs=2, default=('0,1', '2,3'))
+    parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
+    parser.add_argument('--pd-only', action='store_true')
     parser.add_argument('--kv-blocks', type=int, default=206)
     parser.add_argument('--port', type=int, default=24800)
     args = parser.parse_args()
     groups = [group.split(',') for group in args.groups]
     if min(args.requests, args.batch, args.output_tokens, args.kv_blocks) < 1 or (
-        len(groups[0]) != len(groups[1]) or len(set(groups[0] + groups[1])) != sum(map(len, groups))
+        len(groups) < 2 or any(len(g) != len(groups[0]) for g in groups)
+        or len({gpu for group in groups for gpu in group}) != sum(map(len, groups))
     ):
         parser.error('require positive workload sizes and equal, disjoint TP groups')
     settings = vars(args).copy()
@@ -311,11 +327,11 @@ def main():
                for start in range(0, args.requests, args.batch)]
     with stages(settings, args.groups) as (pipes, ready):
         data = dict(model=args.model, dataset=str(args.dataset), groups=args.groups, visual=args.visual,
-                    requests=args.requests, concurrency=2 * args.batch, output_tokens_limit=args.output_tokens,
+                    requests=args.requests, concurrency=len(groups) * args.batch, output_tokens_limit=args.output_tokens,
                     chunked=True, visual_encoder_tp=False, max_model_len=3072, max_num_batched_tokens=2048,
                     chunk_threshold=256, kv_block_size=256, prefix_caching=False,
                     attention_backend='flash_attn', enforce_eager=True, **ready, modes={})
-        for mode in ('colocated', 'pd'):
+        for mode in (('pd',) if args.pd_only else ('colocated', 'pd')):
             run = run_mode(pipes, batches, mode, len(groups[0]))
             assert run['requests'] == args.requests
             data['modes'][mode] = run
