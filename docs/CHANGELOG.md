@@ -974,3 +974,11 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：补齐官方 TP4 的逐请求 SLO 基线
 
 用 vLLM 0.11.0 重跑两个 128 条 TP4 负载，保存逐请求最大 ITL 与 TPOT。验证输入哈希和输入 token 数，联合统计示例是图文官方 TP4 的 3/128 与官方 1P3D 的 127/128。后者从 D 首输出计，TTFT 已包含交接。原始数据和多门槛比较追加至 [运行结果](../result/运行结果.md)。提交标题 `bench: add official TP4 decode SLO baselines`，目标分支 `origin/main`。
+
+## 2026-11-30：P/D 连续接入与文本锁页交接
+
+在 `benchmarks.pd_slo` 增加连续 Decode 驱动，使用请求数和预留 KV 页决定接手者。例如旧批尚有四条生成时，只要 D 有空位和足够页，就能导入下一批，而无需等旧批整体结束。增加逐步 Decode、首至次 token 和阶段等待计时。
+
+`ModelRunner.transfer_pinned_pages` 复用图文锁页传输，等宽 TP2 每个 rank 映射各自的槽文件，跨 rank 同步确认后才能归还。原 `/dev/shm` 路径保留用于只改变图文调度的对照。
+
+四卡冒烟、四组正式各 128 条及逐请求输入索引核验通过，完整套件 149 项通过。图文 1P3D 单锁页 43.90 秒，图文 2P2D 原共享内存 63.11 秒、单锁页 60.82 秒，文本 2P2D 单锁页 173.85 秒。全量输出哈希在配置间有差异，尚未评估回答质量。对照、阶段计时和文本剩余优化点见 [运行结果](../result/运行结果.md)。提交标题 `bench: admit decode requests continuously in split inference`，目标分支 `origin/main`。

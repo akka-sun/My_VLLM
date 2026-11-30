@@ -201,7 +201,8 @@ class ModelRunner:
         self.pinned_kv_slots = {}
         try:
             for path in paths:
-                with open(path, "r+b") as fd:
+                filename = f"{path}.{self.rank}" if self.world_size > 1 else path
+                with open(filename, "r+b") as fd:
                     mapping = mmap.mmap(fd.fileno(), capacity)
                 pointer = ctypes.addressof(ctypes.c_char.from_buffer(mapping))
                 try:
@@ -214,16 +215,24 @@ class ModelRunner:
                 if not tensor.is_pinned():
                     raise RuntimeError("CUDA did not recognize the registered host slot")
         except Exception:
-            self.close_pinned_kv_slots()
+            self.close_pinned_kv_slots(sync=False)
             raise
+        if self.world_size > 1:
+            dist.barrier(device_ids=[self.rank])
 
-    def close_pinned_kv_slots(self):
+    def transfer_pinned_pages(self, pages, path, export):
+        self.transfer_float_pages(pages, path, export, False, pinned=True)
+
+    def close_pinned_kv_slots(self, *, sync=True):
         slots = getattr(self, "pinned_kv_slots", {})
+        opened = bool(slots)
         while slots:
             _, (mapping, pointer, tensor) = slots.popitem()
             del tensor
             torch.cuda.check_error(torch.cuda.cudart().cudaHostUnregister(pointer))
             mapping.close()
+        if sync and opened and self.world_size > 1:
+            dist.barrier(device_ids=[self.rank])
 
     @torch.inference_mode()
     def transfer_float_pages(self, pages, path, export, packed, *, pinned=False):

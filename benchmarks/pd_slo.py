@@ -7,6 +7,7 @@ import json
 import multiprocessing as mp
 import os
 from pathlib import Path
+from multiprocessing.connection import wait
 from queue import Queue
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -92,7 +93,7 @@ def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
     export_start = perf_counter()
     if pages:
         if pinned:
-            engine.model_runner.transfer_float_pages(pages, path, True, False, pinned=True)
+            engine.model_runner.call('transfer_pinned_pages', pages, path, True)
         else:
             engine.model_runner.call('transfer_float_pages', pages, path, True, False)
     export_end = perf_counter()
@@ -105,7 +106,7 @@ def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
                 bytes=len(pages) * engine.model_runner.kv_bytes_per_block * engine.config.tensor_parallel_size)
 
 
-def decode(engine, items, prompts, params, path, visual, *, acknowledge_import=None):
+def import_decode(engine, items, prompts, params, path, visual, *, pinned):
     started = perf_counter()
     scheduler = engine.scheduler
     rows = {}
@@ -121,16 +122,58 @@ def decode(engine, items, prompts, params, path, visual, *, acknowledge_import=N
         scheduler.running.append(seq)
     import_start = perf_counter()
     if pages:
-        if acknowledge_import is not None:
-            engine.model_runner.transfer_float_pages(pages, path, False, False, pinned=True)
+        if pinned:
+            engine.model_runner.call('transfer_pinned_pages', pages, path, False)
         else:
             engine.model_runner.call('transfer_float_pages', pages, path, False, False)
-    import_end = perf_counter()
+    return rows, dict(started=started, import_start=import_start, import_end=perf_counter())
+
+
+def decode(engine, items, prompts, params, path, visual, *, acknowledge_import=None):
+    rows, marks = import_decode(engine, items, prompts, params, path, visual,
+                                pinned=acknowledge_import is not None)
     if acknowledge_import is not None:
         acknowledge_import()
     trace = timed_steps(engine, rows)
-    return dict(rows=list(rows.values()), trace=trace, started=started, import_start=import_start,
-                import_end=import_end, end=perf_counter())
+    return dict(rows=list(rows.values()), trace=trace, **marks, end=perf_counter())
+
+
+def continuous_decoder(pipe, engine, prompts, params, visual):
+    active, trace = {}, []
+    scheduler = engine.scheduler
+    before = scheduler.num_preemptions
+    while True:
+        if not active or pipe.poll():
+            command, payload, path = pipe.recv()
+            if command == 'stop':
+                if active:
+                    raise RuntimeError('Decode received stop with outstanding requests')
+                pipe.send(('ok', trace))
+                return
+            if command not in ('import', 'import-pinned'):
+                raise ValueError(command)
+            batch, items = payload
+            rows, marks = import_decode(engine, items, prompts, params, path, visual,
+                                        pinned=command == 'import-pinned')
+            active.update(rows)
+            pipe.send(('ok', ('imported', batch, marks)))
+        if active:
+            start = perf_counter()
+            events, count = engine.step(stream=True)
+            end = perf_counter()
+            trace.append(dict(start=start, end=end, decode_tokens=-count, active=len(active)))
+            if scheduler.num_preemptions != before:
+                raise RuntimeError('reserved Decode capacity was insufficient')
+            completed = []
+            for event in events:
+                request_id = event['seq_id']
+                row = active[request_id]
+                row['tokens_ready'].append(end)
+                row['output'].extend(event['token_ids'])
+                if event['finished']:
+                    completed.append(active.pop(request_id))
+            if completed:
+                pipe.send(('ok', ('completed', completed, end)))
 
 
 def colocated(engine, ids, prompts, params):
@@ -172,7 +215,7 @@ def worker(pipe, devices, settings, port):
         engine = engine_class(
             settings['model'], tensor_parallel_size=len(devices.split(',')), distributed_port=port,
             enforce_eager=True, max_model_len=max_len, max_num_batched_tokens=2048,
-            enable_chunked_prefill=True, long_prefill_token_threshold=256, max_num_seqs=settings['batch'],
+            enable_chunked_prefill=True, long_prefill_token_threshold=256, max_num_seqs=settings.get('decode_capacity') or settings['batch'],
             gpu_memory_utilization=.88 if len(devices.split(',')) == 1 else .8, kv_cache_max_blocks=settings['kv_blocks'],
         )
         engine._vocab_size = len(engine.tokenizer)
@@ -188,12 +231,15 @@ def worker(pipe, devices, settings, port):
             if command == 'exit':
                 break
             if command == 'open-slots':
-                engine.model_runner.open_pinned_kv_slots(items, path)
+                engine.model_runner.call('open_pinned_kv_slots', items, path)
                 pipe.send(('ok', None))
                 continue
             if command == 'close-slots':
-                engine.model_runner.close_pinned_kv_slots()
+                engine.model_runner.call('close_pinned_kv_slots')
                 pipe.send(('ok', None))
+                continue
+            if command == 'continuous':
+                continuous_decoder(pipe, engine, prompts, params, visual)
                 continue
             scheduler = engine.scheduler
             before = scheduler.num_preemptions
@@ -285,8 +331,87 @@ def slot_bytes(input_lengths, batch_size, page_tokens, page_bytes):
     )
 
 
-def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0):
+def select_decoder(active, pages, request_limit, page_limit):
+    candidates = [i for i, requests in enumerate(active)
+                  if len(requests) + len(pages) <= request_limit
+                  and sum(requests.values()) + sum(pages) <= page_limit]
+    return min(candidates, key=lambda i: (len(active[i]), i), default=None)
+
+
+def run_continuous(pipes, batches, prepare, available, input_lengths, settings, page_limit, results,
+                   *, pinned_slots, steps_per_rank):
+    _, *decoders = pipes
+    reservations = [{} for _ in decoders]
+    importing, by_index = {}, {}
+    for decoder in decoders:
+        decoder.send(('continuous', None, None))
+    pending = None
+    inflight = cursor = finished = 0
+    total = sum(map(len, batches))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        while finished < total or importing:
+            if pending is None and cursor < len(batches):
+                batch = batches[cursor]
+                if inflight + len(batch) <= settings['inflight']:
+                    inflight += len(batch)
+                    pending = (cursor, pool.submit(prepare, cursor, batch))
+                    cursor += 1
+            if pending is not None and pending[1].done():
+                index, job = pending
+                path, pre = job.result()
+                items = pre['handoff']
+                pages = [(input_lengths[row['index']] + settings['output_tokens'] - 2) // 256 + 1
+                         for row in items]
+                target = select_decoder(reservations, pages, settings['decode_capacity'], page_limit)
+                if target is not None:
+                    pending = None
+                    results[index].update(prefill=pre, decode={'rows': pre.pop('completed')}, decoder=target)
+                    early_count = len(results[index]['decode']['rows'])
+                    inflight -= early_count
+                    finished += early_count
+                    pre.pop('handoff')
+                    if items:
+                        for row, budget in zip(items, pages):
+                            key = row['index']
+                            reservations[target][key] = budget
+                            by_index[key] = index
+                        importing[index] = path
+                        decoders[target].send(('import-pinned' if pinned_slots else 'import', (index, items), path))
+                    elif pinned_slots:
+                        available.put(path)
+            for decoder in wait(decoders, timeout=.005):
+                target = decoders.index(decoder)
+                event, payload, marks = receive(decoder)
+                if event == 'imported':
+                    results[payload]['decode'].update(marks)
+                    path = importing.pop(payload)
+                    if pinned_slots:
+                        available.put(path)
+                    else:
+                        for rank in range(steps_per_rank):
+                            Path(f'{path}.{rank}').unlink(missing_ok=True)
+                elif event == 'completed':
+                    for row in payload:
+                        key = row['index']
+                        batch = results[by_index.pop(key)]['decode']
+                        batch['rows'].append(row)
+                        batch['end'] = marks
+                        reservations[target].pop(key)
+                    inflight -= len(payload)
+                    finished += len(payload)
+                    if finished % 16 < len(payload) or finished == total:
+                        print(f'continuous {finished}/{total} requests complete', flush=True)
+                else:
+                    raise ValueError(event)
+    for decoder in decoders:
+        decoder.send(('stop', None, None))
+    return [receive(decoder) for decoder in decoders]
+
+
+def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0,
+             continuous=None, ready=None):
     results = {}
+    decoder_traces = None
     origin = perf_counter()
     if mode == 'colocated':
         def replica(pipe, indices):
@@ -308,8 +433,10 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
             if pinned_slots:
                 paths = [str(Path(directory) / f'slot-{i}') for i in range(pinned_slots)]
                 for path in paths:
-                    with open(path, "wb") as fd:
-                        fd.truncate(capacity)
+                    for filename in ([f'{path}.{rank}' for rank in range(steps_per_rank)]
+                                     if steps_per_rank > 1 else [path]):
+                        with open(filename, "wb") as fd:
+                            fd.truncate(capacity)
                     available.put(path)
                 for pipe in pipes:
                     pipe.send(('open-slots', paths, capacity))
@@ -345,7 +472,13 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
                 results[i].update(prefill=pre, decode=post, decoder=decoders.index(d))
                 print(f'{mode} batch {i + 1}/{len(batches)} done', flush=True)
 
-            run_pipeline(batches, decoders, prepare, consume)
+            if continuous:
+                decoder_traces = run_continuous(pipes, batches, prepare, available,
+                                                ready['input_lengths'], continuous,
+                                                ready['kv_blocks'], results, pinned_slots=pinned_slots,
+                                                steps_per_rank=steps_per_rank)
+            else:
+                run_pipeline(batches, decoders, prepare, consume)
             end = perf_counter()
             if pinned_slots:
                 for pipe in pipes:
@@ -367,7 +500,7 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
         traces.append(dict(batch=i, **batch))
     data = summarize(rows, seconds)
     data['output_sha256'] = hashlib.sha256(json.dumps([outputs[i] for i in sorted(outputs)]).encode()).hexdigest()
-    data.update(clock_origin=origin, batches=traces)
+    data.update(clock_origin=origin, batches=traces, decoder_traces=decoder_traces)
     compact_rows(data)
     return data
 
@@ -386,6 +519,10 @@ def main():
     parser.add_argument('--kv-blocks', type=int, default=206)
     parser.add_argument('--transfer-slots', type=int, nargs='+',
                         help='Run a shared-memory baseline and the listed pinned slot counts')
+    parser.add_argument('--pinned-only', action='store_true')
+    parser.add_argument('--continuous', action='store_true')
+    parser.add_argument('--decode-capacity', type=int, default=16)
+    parser.add_argument('--inflight', type=int, default=32)
     parser.add_argument('--port', type=int, default=24800)
     args = parser.parse_args()
     groups = [group.split(',') for group in args.groups]
@@ -394,26 +531,45 @@ def main():
         or len({gpu for group in groups for gpu in group}) != sum(map(len, groups))
     ):
         parser.error('require positive workload sizes and equal, disjoint TP groups')
-    if args.transfer_slots and (any(len(g) != 1 for g in groups) or min(args.transfer_slots) < 1):
-        parser.error('pinned slots require positive counts and single-GPU stages')
+    if args.transfer_slots and min(args.transfer_slots) < 1:
+        parser.error('pinned slot counts must be positive')
+    if args.continuous and (args.decode_capacity < args.batch or args.inflight < args.batch
+                            or (not args.transfer_slots and not args.pd_only)):
+        parser.error('continuous mode requires P/D and capacity for at least one microbatch')
     settings = vars(args).copy()
+    if not args.continuous:
+        settings['decode_capacity'] = None
     batches = [list(range(start, min(start + args.batch, args.requests)))
                for start in range(0, args.requests, args.batch)]
     with stages(settings, args.groups) as (pipes, ready):
+        if args.continuous and any(
+            sum((ready['input_lengths'][i] + args.output_tokens - 2) // 256 + 1 for i in batch)
+            > ready['kv_blocks'] for batch in batches
+        ):
+            raise ValueError('at least one microbatch exceeds Decode KV capacity')
         data = dict(model=args.model, dataset=str(args.dataset), groups=args.groups, visual=args.visual,
-                    requests=args.requests, concurrency=len(groups) * args.batch, output_tokens_limit=args.output_tokens,
+                    requests=args.requests, concurrency=args.inflight if args.continuous else len(groups) * args.batch, output_tokens_limit=args.output_tokens,
                     chunked=True, visual_encoder_tp=False, max_model_len=3072, max_num_batched_tokens=2048,
                     chunk_threshold=256, kv_block_size=256, prefix_caching=False,
                     attention_backend='flash_attn', enforce_eager=True, **ready, modes={})
+        if args.continuous:
+            data.update(microbatch_size=args.batch, decode_capacity=args.decode_capacity,
+                        decode_policy='continuous')
         if args.transfer_slots:
-            modes = [('shm', 0), *((f'pinned-{n}', n) for n in args.transfer_slots)]
+            modes = [] if args.pinned_only else [('continuous-shm' if args.continuous else 'shm', 0)]
+            modes.extend((f'{"continuous-" if args.continuous else ""}pinned-{n}', n)
+                         for n in args.transfer_slots)
             capacity = slot_bytes(ready['input_lengths'], args.batch, data['kv_block_size'], ready['kv_page_bytes'])
-            data['pinned_slot_bytes'] = capacity
+            data['pinned_slot_bytes'] = capacity * len(groups[0])
         else:
-            modes = [('pd', 0)] if args.pd_only else [('colocated', 0), ('pd', 0)]
+            if args.continuous:
+                modes = [('continuous-shm', 0)]
+            else:
+                modes = [('pd', 0)] if args.pd_only else [('colocated', 0), ('pd', 0)]
             capacity = 0
         for mode, count in modes:
-            run = run_mode(pipes, batches, mode, len(groups[0]), pinned_slots=count, capacity=capacity)
+            run = run_mode(pipes, batches, mode, len(groups[0]), pinned_slots=count, capacity=capacity,
+                           continuous=settings if args.continuous else None, ready=ready)
             assert run['requests'] == args.requests
             data['modes'][mode] = run
             args.output.write_text(json.dumps(data, indent=2)+'\n')

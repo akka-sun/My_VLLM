@@ -121,3 +121,11 @@ def test_pinned_slot_capacity_covers_largest_batch_in_whole_pages():
 
     assert slot_bytes([1, 256, 257, 512, 513], batch_size=2,
                       page_tokens=256, page_bytes=4096) == 4 * 4096
+
+
+def test_pd_decoder_admission_uses_request_and_page_capacity():
+    from benchmarks.pd_slo import select_decoder
+
+    assert select_decoder([{1: 7}, {2: 2}, {}], [4, 4], 3, 10) == 2
+    assert select_decoder([{1: 7}, {2: 2}], [4, 4], 3, 10) == 1
+    assert select_decoder([{1: 7}, {2: 2}], [4, 4], 2, 10) is None
