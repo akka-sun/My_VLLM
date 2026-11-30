@@ -7,6 +7,7 @@ import json
 import multiprocessing as mp
 import os
 from pathlib import Path
+from queue import Queue
 from tempfile import TemporaryDirectory
 from time import perf_counter
 import traceback
@@ -55,7 +56,7 @@ def timed_steps(engine, rows):
     return trace
 
 
-def prefill(engine, ids, prompts, params, path, visual):
+def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
     scheduler = engine.scheduler
     rows, seqs, trace = {}, {}, []
     started = perf_counter()
@@ -85,9 +86,15 @@ def prefill(engine, ids, prompts, params, path, visual):
             if visual:
                 engine._release(seq.seq_id)
     pages = [page for seq in seqs.values() for page in seq.block_table]
+    pinned = acquire_slot is not None
+    if pinned:
+        path = acquire_slot()
     export_start = perf_counter()
     if pages:
-        engine.model_runner.call('transfer_float_pages', pages, path, True, False)
+        if pinned:
+            engine.model_runner.transfer_float_pages(pages, path, True, False, pinned=True)
+        else:
+            engine.model_runner.call('transfer_float_pages', pages, path, True, False)
     export_end = perf_counter()
     for seq in seqs.values():
         scheduler.block_manager.deallocate(seq)
@@ -98,7 +105,7 @@ def prefill(engine, ids, prompts, params, path, visual):
                 bytes=len(pages) * engine.model_runner.kv_bytes_per_block * engine.config.tensor_parallel_size)
 
 
-def decode(engine, items, prompts, params, path, visual):
+def decode(engine, items, prompts, params, path, visual, *, acknowledge_import=None):
     started = perf_counter()
     scheduler = engine.scheduler
     rows = {}
@@ -114,8 +121,13 @@ def decode(engine, items, prompts, params, path, visual):
         scheduler.running.append(seq)
     import_start = perf_counter()
     if pages:
-        engine.model_runner.call('transfer_float_pages', pages, path, False, False)
+        if acknowledge_import is not None:
+            engine.model_runner.transfer_float_pages(pages, path, False, False, pinned=True)
+        else:
+            engine.model_runner.call('transfer_float_pages', pages, path, False, False)
     import_end = perf_counter()
+    if acknowledge_import is not None:
+        acknowledge_import()
     trace = timed_steps(engine, rows)
     return dict(rows=list(rows.values()), trace=trace, started=started, import_start=import_start,
                 import_end=import_end, end=perf_counter())
@@ -169,11 +181,20 @@ def worker(pipe, devices, settings, port):
         warmup = SamplingParams(temperature=0, max_tokens=4, ignore_eos=True)
         colocated(engine, range(settings['requests'], settings['requests'] + 2), prompts, warmup)
         pipe.send(('ok', dict(workload_sha256=workload_hash, kv_blocks=engine.config.num_kvcache_blocks,
-                              input_lengths=[len(p) for p in prompts[:-2]])))
+                              input_lengths=[len(p) for p in prompts[:-2]],
+                              kv_page_bytes=engine.model_runner.kv_bytes_per_block)))
         while True:
             command, items, path = pipe.recv()
             if command == 'exit':
                 break
+            if command == 'open-slots':
+                engine.model_runner.open_pinned_kv_slots(items, path)
+                pipe.send(('ok', None))
+                continue
+            if command == 'close-slots':
+                engine.model_runner.close_pinned_kv_slots()
+                pipe.send(('ok', None))
+                continue
             scheduler = engine.scheduler
             before = scheduler.num_preemptions
             partial_before = scheduler.num_partial_prefills
@@ -183,8 +204,17 @@ def worker(pipe, devices, settings, port):
                 result = colocated(engine, items, prompts, params)
             elif command == 'prefill':
                 result = prefill(engine, items, prompts, params, path, visual)
+            elif command == 'prefill-pinned':
+                def acquire_slot():
+                    pipe.send(('ok', 'needs-slot'))
+                    return pipe.recv()
+
+                result = prefill(engine, items, prompts, params, path, visual, acquire_slot=acquire_slot)
             elif command == 'decode':
                 result = decode(engine, items, prompts, params, path, visual)
+            elif command == 'decode-pinned':
+                result = decode(engine, items, prompts, params, path, visual,
+                                acknowledge_import=lambda: pipe.send(('ok', 'imported')))
             else:
                 raise ValueError(command)
             if scheduler.num_preemptions != before:
@@ -248,7 +278,14 @@ def run_pipeline(batches, consumers, prepare, consume):
 
 
 
-def run_mode(pipes, batches, mode, steps_per_rank):
+def slot_bytes(input_lengths, batch_size, page_tokens, page_bytes):
+    return page_bytes * max(
+        sum((length + page_tokens - 1) // page_tokens for length in input_lengths[i:i + batch_size])
+        for i in range(0, len(input_lengths), batch_size)
+    )
+
+
+def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0):
     results = {}
     origin = perf_counter()
     if mode == 'colocated':
@@ -267,24 +304,55 @@ def run_mode(pipes, batches, mode, steps_per_rank):
     else:
         p, *decoders = pipes
         with TemporaryDirectory(prefix='nano-pd-slo-', dir='/dev/shm') as directory:
+            available = Queue()
+            if pinned_slots:
+                paths = [str(Path(directory) / f'slot-{i}') for i in range(pinned_slots)]
+                for path in paths:
+                    with open(path, "wb") as fd:
+                        fd.truncate(capacity)
+                    available.put(path)
+                for pipe in pipes:
+                    pipe.send(('open-slots', paths, capacity))
+                for pipe in pipes:
+                    receive(pipe)
+                origin = perf_counter()
+
             def prepare(i, batch):
                 path = str(Path(directory) / str(i))
-                results[i] = dict(submit=perf_counter())
-                p.send(('prefill', batch, path))
+                results[i] = dict(submit=perf_counter(), slot_wait_seconds=0.0)
+                p.send(('prefill-pinned' if pinned_slots else 'prefill', batch, path))
+                if pinned_slots:
+                    if receive(p) != 'needs-slot':
+                        raise RuntimeError('Prefill did not request a host slot')
+                    start = perf_counter()
+                    path = available.get(timeout=240)
+                    results[i]['slot_wait_seconds'] = perf_counter() - start
+                    p.send(path)
                 return path, receive(p)
 
             def consume(d, i, payload):
                 path, pre = payload
-                d.send(('decode', pre.pop('handoff'), path))
+                d.send(('decode-pinned' if pinned_slots else 'decode', pre.pop('handoff'), path))
+                if pinned_slots:
+                    if receive(d) != 'imported':
+                        raise RuntimeError('Decode did not acknowledge the KV import')
+                    available.put(path)
                 post = receive(d)
-                for rank in range(steps_per_rank):
-                    Path(f'{path}.{rank}').unlink(missing_ok=True)
+                if not pinned_slots:
+                    for rank in range(steps_per_rank):
+                        Path(f'{path}.{rank}').unlink(missing_ok=True)
                 post['rows'].extend(pre.pop('completed'))
                 results[i].update(prefill=pre, decode=post, decoder=decoders.index(d))
                 print(f'{mode} batch {i + 1}/{len(batches)} done', flush=True)
 
             run_pipeline(batches, decoders, prepare, consume)
-    seconds = perf_counter() - origin
+            end = perf_counter()
+            if pinned_slots:
+                for pipe in pipes:
+                    pipe.send(('close-slots', None, None))
+                for pipe in pipes:
+                    receive(pipe)
+    seconds = (perf_counter() if mode == 'colocated' else end) - origin
     rows, traces = [], []
     outputs = {}
     for i, batch in sorted(results.items()):
@@ -292,7 +360,9 @@ def run_mode(pipes, batches, mode, steps_per_rank):
         for row in source.pop('rows'):
             index = row.pop('index')
             outputs[index] = row.pop('output')
-            row.update(index=index, submit=batch['submit'], batch=i)
+            times = row['tokens_ready']
+            row.update(index=index, submit=batch['submit'], batch=i,
+                       first_to_second_ms=1000 * (times[1] - times[0]) if len(times) > 1 else None)
             rows.append(row)
         traces.append(dict(batch=i, **batch))
     data = summarize(rows, seconds)
@@ -314,6 +384,8 @@ def main():
     parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
     parser.add_argument('--pd-only', action='store_true')
     parser.add_argument('--kv-blocks', type=int, default=206)
+    parser.add_argument('--transfer-slots', type=int, nargs='+',
+                        help='Run a shared-memory baseline and the listed pinned slot counts')
     parser.add_argument('--port', type=int, default=24800)
     args = parser.parse_args()
     groups = [group.split(',') for group in args.groups]
@@ -322,6 +394,8 @@ def main():
         or len({gpu for group in groups for gpu in group}) != sum(map(len, groups))
     ):
         parser.error('require positive workload sizes and equal, disjoint TP groups')
+    if args.transfer_slots and (any(len(g) != 1 for g in groups) or min(args.transfer_slots) < 1):
+        parser.error('pinned slots require positive counts and single-GPU stages')
     settings = vars(args).copy()
     batches = [list(range(start, min(start + args.batch, args.requests)))
                for start in range(0, args.requests, args.batch)]
@@ -331,8 +405,15 @@ def main():
                     chunked=True, visual_encoder_tp=False, max_model_len=3072, max_num_batched_tokens=2048,
                     chunk_threshold=256, kv_block_size=256, prefix_caching=False,
                     attention_backend='flash_attn', enforce_eager=True, **ready, modes={})
-        for mode in (('pd',) if args.pd_only else ('colocated', 'pd')):
-            run = run_mode(pipes, batches, mode, len(groups[0]))
+        if args.transfer_slots:
+            modes = [('shm', 0), *((f'pinned-{n}', n) for n in args.transfer_slots)]
+            capacity = slot_bytes(ready['input_lengths'], args.batch, data['kv_block_size'], ready['kv_page_bytes'])
+            data['pinned_slot_bytes'] = capacity
+        else:
+            modes = [('pd', 0)] if args.pd_only else [('colocated', 0), ('pd', 0)]
+            capacity = 0
+        for mode, count in modes:
+            run = run_mode(pipes, batches, mode, len(groups[0]), pinned_slots=count, capacity=capacity)
             assert run['requests'] == args.requests
             data['modes'][mode] = run
             args.output.write_text(json.dumps(data, indent=2)+'\n')

@@ -79,6 +79,7 @@ class ModelRunner:
         if not self.enforce_eager:
             del self.graphs, self.graph_pool
         torch.cuda.synchronize()
+        self.close_pinned_kv_slots()
         dist.destroy_process_group()
 
     def loop(self):
@@ -193,8 +194,39 @@ class ModelRunner:
                 layers[layer_id].k_scale = scales[0, index]
                 layers[layer_id].v_scale = scales[1, index]
 
+    def open_pinned_kv_slots(self, paths, capacity):
+        import ctypes
+        import mmap
+
+        self.pinned_kv_slots = {}
+        try:
+            for path in paths:
+                with open(path, "r+b") as fd:
+                    mapping = mmap.mmap(fd.fileno(), capacity)
+                pointer = ctypes.addressof(ctypes.c_char.from_buffer(mapping))
+                try:
+                    torch.cuda.check_error(torch.cuda.cudart().cudaHostRegister(pointer, capacity, 1))
+                except Exception:
+                    mapping.close()
+                    raise
+                tensor = torch.frombuffer(mapping, dtype=torch.uint8)
+                self.pinned_kv_slots[path] = (mapping, pointer, tensor)
+                if not tensor.is_pinned():
+                    raise RuntimeError("CUDA did not recognize the registered host slot")
+        except Exception:
+            self.close_pinned_kv_slots()
+            raise
+
+    def close_pinned_kv_slots(self):
+        slots = getattr(self, "pinned_kv_slots", {})
+        while slots:
+            _, (mapping, pointer, tensor) = slots.popitem()
+            del tensor
+            torch.cuda.check_error(torch.cuda.cudart().cudaHostUnregister(pointer))
+            mapping.close()
+
     @torch.inference_mode()
-    def transfer_float_pages(self, pages, path, export, packed):
+    def transfer_float_pages(self, pages, path, export, packed, *, pinned=False):
         """Transfer one TP rank's BF16/FP16 pages through a shared host file."""
         if self.config.kv_cache_dtype != "auto":
             raise ValueError("PD benchmark requires an unquantized cache")
@@ -204,8 +236,14 @@ class ModelRunner:
         dtype = layers[0].k_cache.dtype
         shape = (len(layers), 2, count, *layers[0].k_cache.shape[1:])
         from math import prod
-        host = torch.from_file(f"{path}.{self.rank}", shared=True, size=prod(shape),
-                               dtype=dtype, device="cpu").view(shape)
+        if pinned:
+            host_storage = self.pinned_kv_slots[path][2].view(dtype)
+            if prod(shape) > host_storage.numel():
+                raise ValueError("KV transfer exceeds slot capacity")
+            host = host_storage[:prod(shape)].view(shape)
+        else:
+            host = torch.from_file(f"{path}.{self.rank}", shared=True, size=prod(shape),
+                                   dtype=dtype, device="cpu").view(shape)
         indices = torch.tensor(pages, device=device)
         if packed:
             # Stage all layers as one pinned DMA operation, then publish the host file.
@@ -225,9 +263,9 @@ class ModelRunner:
             for i, layer in enumerate(layers):
                 for kv, cache in enumerate((layer.k_cache, layer.v_cache)):
                     if export:
-                        host[i, kv].copy_(cache.index_select(0, indices))
+                        host[i, kv].copy_(cache.index_select(0, indices), non_blocking=pinned)
                     else:
-                        cache.index_copy_(0, indices, host[i, kv].to(device))
+                        cache.index_copy_(0, indices, host[i, kv].to(device, non_blocking=pinned))
         torch.cuda.synchronize(device)
         # Ack all ranks before the coordinator permits a consumer or unlinks.
         if self.world_size > 1:

@@ -114,3 +114,10 @@ def test_pd_pipeline_routes_batches_across_decode_replicas():
     run_pipeline([1, 2, 3, 4, 5], ['D0', 'D1', 'D2'], prepare, decode)
     assert prepared == [0, 1, 2, 3, 4]
     assert decoded == {0: ('D0', 2), 1: ('D1', 4), 2: ('D2', 6), 3: ('D0', 8), 4: ('D1', 10)}
+
+
+def test_pinned_slot_capacity_covers_largest_batch_in_whole_pages():
+    from benchmarks.pd_slo import slot_bytes
+
+    assert slot_bytes([1, 256, 257, 512, 513], batch_size=2,
+                      page_tokens=256, page_bytes=4096) == 4 * 4096

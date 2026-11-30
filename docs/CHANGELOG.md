@@ -956,3 +956,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：用一个 Prefill 和三个 Decode 副本重测图文
 
 两种驱动复用 `run_pipeline`，支持一组 P 后跟多组独立 D，按批轮转并保证每个 D 最多在跑一批。例如三组 D 依次负责批次 1、2、3、1，第四批在首组 D 空出后进入。图文 BF16 四张 4090、每批 8、128 条、同等 KV token 容量、开启 Chunked Prefill。官方单卡最大尺寸视频探测启动失败后，限定图片并禁用通用多模态探测完成重试。官方 128 条确认远端 KV 命中，完整测试 147 项通过。Nano-vLLM 80.47 秒、官方 74.95 秒。14B BF16 权重超过单卡显存，没有更改精度或运行 CPU offload。归档见 [运行结果](../result/运行结果.md)。提交标题 `bench: compare one-prefill three-decode vision pipelines`，目标分支 `origin/main`。
+
+## 2026-11-30：测量可复用锁页槽的 KV 中转
+
+`--transfer-slots 1 4` 在同一组 1P3D 实例上比较逐批共享内存文件和固定槽池。ModelRunner 用 `cudaHostRegister` 直接锁住共享映射，避免临时主机拷贝。例如 D 将槽 0 导入本地 KV 池后立即确认，下一次 P 导出可复用槽 0。逐批准入、等槽、导出、D 接手、导入及逐请求首到次 token 均归档。
+
+128 条 TextVQA 三组输出哈希一致。锁页传输累计约 20.61→1.62 秒，总耗时 79.56→75.28/74.94 秒。锁页组首到次 token 的 P50 降低，P95 上升。单槽没有毫秒级等槽，单轮未证明扩槽稳定提速。四卡冒烟及完整 148 项测试通过。提交标题 `bench: compare reusable pinned KV transfer slots`，目标分支 `origin/main`。
