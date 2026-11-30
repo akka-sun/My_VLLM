@@ -942,3 +942,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 新增 `benchmarks.pd_slo`，以同一驱动和两组 TP2 对比共卡副本与重叠 P/D。两种模型均使用分块、分页 FlashAttention、共 32 个在途槽位和同样的 206 页池。Prefill 输出首 token 后逐层导出 BF16 页，`restore_sequence` 将目标序列计算游标置于已导入前缀末尾。例如长度恰为一页时，首 token 对应的下一次 Decode 触发分配下一页。图文 Decode 额外恢复 M-RoPE 偏移，视觉更新保持关闭。
 
 128 条正式组全部完成，记录每批准入、计算步、KV 导出/导入及等待。文本 155.40→293.16 秒，图文 110.25→170.77 秒；没有出现抢占。四卡小样本各模型输出哈希一致，全量输出哈希不同，回答质量未测。完整测试 146 项通过。详见 [运行结果](../result/运行结果.md)。提交标题 `bench: compare colocated and split text and vision stages`，目标分支 `origin/main`。
+
+## 2026-11-30：测量官方 vLLM NIXL P/D
+
+新增 `benchmarks.vllm_pd_slo`，在经过版本隔离的官方 vLLM 0.11.0 + NIXL 0.6.1 上运行两组 TP2。P 以 `do_remote_decode` 生成一 token 并返回远端页信息，D 用相同请求 ID 接手，以便 NIXL 正确通知释放。举例，预填 690 token 的图文请求在 D 的缓存计数为 689，末尾需要重新前向。首轮不同请求 ID 的实验被停止；正式两模型各 128 条均通过远端前缀命中检查。
+
+文本 157.49 秒、图文 122.36 秒。归档 P、D 阶段起止及请求指标，与本项目 P/D、历史 TP4 同哈希请求比较。保存 P 首 token 与 D 首输出两套口径，并声明 vLLM 结果未拆分纯 UCX 搬运耗时。脚本语法检查、评测回归 7 项及两组 GPU 实测通过。提交标题 `bench: compare official NIXL prefill-decode separation`，目标分支 `origin/main`。
