@@ -970,3 +970,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：核对官方 P/D 的 D 端 SLO 与交接口径
 
 重算官方 P/D 三组 D 端逐请求联合达标数及跨阶段间隔。例如图文 1P3D 在最大 ITL 200 ms 和 TPOT 100 ms/token 下，从 D 首输出算有 127 条达标；P 首就绪至 D 首输出的额外交接诊断则有 0 条满足 200 ms。保留官方实际输出流定义，不拼接。提交标题 `docs: clarify vLLM PD decode SLO timing`，目标分支 `origin/main`。
+
+## 2026-11-30：补齐官方 TP4 的逐请求 SLO 基线
+
+用 vLLM 0.11.0 重跑两个 128 条 TP4 负载，保存逐请求最大 ITL 与 TPOT。验证输入哈希和输入 token 数，联合统计示例是图文官方 TP4 的 3/128 与官方 1P3D 的 127/128。后者从 D 首输出计，TTFT 已包含交接。原始数据和多门槛比较追加至 [运行结果](../result/运行结果.md)。提交标题 `bench: add official TP4 decode SLO baselines`，目标分支 `origin/main`。
