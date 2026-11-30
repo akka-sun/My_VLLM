@@ -962,3 +962,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 `--transfer-slots 1 4` 在同一组 1P3D 实例上比较逐批共享内存文件和固定槽池。ModelRunner 用 `cudaHostRegister` 直接锁住共享映射，避免临时主机拷贝。例如 D 将槽 0 导入本地 KV 池后立即确认，下一次 P 导出可复用槽 0。逐批准入、等槽、导出、D 接手、导入及逐请求首到次 token 均归档。
 
 128 条 TextVQA 三组输出哈希一致。锁页传输累计约 20.61→1.62 秒，总耗时 79.56→75.28/74.94 秒。锁页组首到次 token 的 P50 降低，P95 上升。单槽没有毫秒级等槽，单轮未证明扩槽稳定提速。四卡冒烟及完整 148 项测试通过。提交标题 `bench: compare reusable pinned KV transfer slots`，目标分支 `origin/main`。
+
+## 2026-11-30：复核 P/D 的逐请求解码 SLO
+
+从原始请求的 token 时戳或 `itl_max_ms` 与逐请求 TPOT 统计联合达标。例如图文在 ITL 200 ms、TPOT 100 ms/token 下达标数从 12 到 23，ITL 放宽到 500 ms 则从 107 到 63。核对同模型工作负载哈希，保留 P/D 交接间隔。提交标题 `docs: compare request-level PD decode SLOs`，目标分支 `origin/main`。
