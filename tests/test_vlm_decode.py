@@ -106,3 +106,23 @@ def test_packed_vision_qkv_shards_each_projection():
     param = torch.nn.Parameter(torch.empty(6))
     linear.weight_loader(param, torch.arange(12, dtype=torch.float32))
     assert param.tolist() == [2, 3, 6, 7, 10, 11]
+
+
+def test_pd_restore_reserves_decode_at_transferred_prompt_boundary():
+    from benchmarks.pd_slo import restore_sequence
+    from nanovllm.engine.scheduler import Scheduler
+    from nanovllm.engine.sequence import Sequence
+    from nanovllm.sampling_params import SamplingParams
+
+    cfg = SimpleNamespace(max_num_seqs=2, max_num_batched_tokens=256, eos=9,
+                          kvcache_block_size=Sequence.block_size, num_kvcache_blocks=8)
+    scheduler = Scheduler(cfg)
+    length = Sequence.block_size
+    seq = restore_sequence(scheduler, [1] * length, 7, SamplingParams(max_tokens=4))
+    assert seq.num_computed_tokens == length
+    assert seq.completion_token_ids == [7]
+    assert len(seq.block_table) == 1
+    scheduler.running.append(seq)
+    scheduled, is_prefill = scheduler.schedule()
+    assert scheduled == [seq] and not is_prefill
+    assert len(seq.block_table) == 2

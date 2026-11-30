@@ -936,3 +936,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 参考官方 vLLM 视觉塔权重 TP 和多模态 worker。新增 `--vision-tp`，`VisionQKV` 分别切分 Q/K/V，每个 rank 先算本地 head，再通过行并行投影汇合。例如同一步的四张图若有一张重复，可编码三个独立输入并按网格边界拆回四个请求。各 rank 以处理后像素和网格的哈希读取 16 项 encoder cache。默认保持 GPU 0 视觉编码。
 
 四卡冒烟通过，完整测试 145 项通过。两组均为同批 128 条 TextVQA、分块开、并发 32、512-token 上限。视觉阶段 7.26→8.04 秒，总耗时 59.34→71.00 秒，输出哈希不同且未评估质量。结果见 [运行结果](../result/运行结果.md)。提交标题 `feat: add batched tensor-parallel visual encoding`，目标分支 `origin/main`。
+
+## 2026-11-30：统一文本和图文 P/D 交接并测量阶段耗时
+
+新增 `benchmarks.pd_slo`，以同一驱动和两组 TP2 对比共卡副本与重叠 P/D。两种模型均使用分块、分页 FlashAttention、共 32 个在途槽位和同样的 206 页池。Prefill 输出首 token 后逐层导出 BF16 页，`restore_sequence` 将目标序列计算游标置于已导入前缀末尾。例如长度恰为一页时，首 token 对应的下一次 Decode 触发分配下一页。图文 Decode 额外恢复 M-RoPE 偏移，视觉更新保持关闭。
+
+128 条正式组全部完成，记录每批准入、计算步、KV 导出/导入及等待。文本 155.40→293.16 秒，图文 110.25→170.77 秒；没有出现抢占。四卡小样本各模型输出哈希一致，全量输出哈希不同，回答质量未测。完整测试 146 项通过。详见 [运行结果](../result/运行结果.md)。提交标题 `bench: compare colocated and split text and vision stages`，目标分支 `origin/main`。

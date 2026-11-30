@@ -449,7 +449,8 @@ class ModelRunner:
         return positions, indices, features
 
     @torch.inference_mode()
-    def run(self, seqs: list[Sequence], is_prefill: bool, visual_ids=None, released=(), new_visual=()) -> list[int]:
+    def run(self, seqs: list[Sequence], is_prefill: bool, visual_ids=None, released=(),
+            new_visual=(), restored_positions=None) -> list[int]:
         if getattr(self, 'drafter', None) is not None and all(seq.block_table for seq in seqs):
             from nanovllm.engine.speculative_runner import run_speculative
             return run_speculative(self, seqs)
@@ -460,6 +461,8 @@ class ModelRunner:
         else:
             for request_id in released:
                 self.visual_requests.pop(request_id, None)
+            for request_id, offset in (restored_positions or {}).items():
+                self.visual_requests[request_id] = ([[], [], []], [], offset, ())
             self.prepare_visual_requests(new_visual)
             positions, rows, features = self.prepare_visual_batch(seqs, visual_ids)
             logits = self.model.compute_logits(self.model(input_ids, positions, rows, features))

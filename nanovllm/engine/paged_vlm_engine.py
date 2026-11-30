@@ -8,6 +8,7 @@ class PagedVisualEngine(LLMEngine):
         super().__init__(model, **kwargs)
         self._visual = {}
         self._released = []
+        self._restored_positions = {}
         self._vocab_size = len(self.tokenizer)
 
     def add_request(self, prompt, params, *, priority=0):
@@ -41,17 +42,25 @@ class PagedVisualEngine(LLMEngine):
         return False
 
     def _release(self, request_id):
+        if self._restored_positions.pop(request_id, None) is not None:
+            return
         if self._visual.pop(request_id, None) is not None:
             self.model_runner.pending_visual_inputs.pop(request_id, None)
         else:
             self._released.append(request_id)
 
+    def restore_decode_position(self, seq_id, offset):
+        """Register continuation M-RoPE after importing an existing prompt KV."""
+        self._restored_positions[seq_id] = offset
+
     def run_scheduled(self, seqs, is_prefill):
         new_requests = [(seq.seq_id, *self._visual.pop(seq.seq_id))
                         for seq in seqs if seq.seq_id in self._visual]
         tokens = self.model_runner.call("run", seqs, is_prefill,
-                                        [seq.seq_id for seq in seqs], self._released, new_requests)
+                                        [seq.seq_id for seq in seqs], self._released, new_requests,
+                                        self._restored_positions)
         self._released = []
+        self._restored_positions.clear()
         return tokens
 
     def step(self, stream=False):
