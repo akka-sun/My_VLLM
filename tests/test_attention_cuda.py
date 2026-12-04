@@ -51,6 +51,8 @@ def test_fp8_paged_decode_crosses_pages_and_maps_gqa_heads(page_size, length):
     short = min(17, page_size)
     lengths = torch.tensor([length, short], device='cuda', dtype=torch.int32)
     output = paged_decode(q, k, v, tables, lengths, 128**-.5)
+    wider_tables = torch.nn.functional.pad(tables, (0, 3), value=-1)
+    torch.testing.assert_close(paged_decode(q, k, v, wider_tables, lengths, 128**-.5), output)
     for i, (pages, length) in enumerate([([2, 0], length), ([3], short)]):
         keys, values = [cache.float()[pages].flatten(0, 1)[:length].repeat_interleave(2, dim=1)
                         for cache in (k, v)]
