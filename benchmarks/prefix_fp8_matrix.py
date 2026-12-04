@@ -1,6 +1,7 @@
 """Run the matched 128-request prefix/FP8 matrix serially on four GPUs."""
 import argparse
 from datetime import datetime
+import gzip
 import json
 import os
 from pathlib import Path
@@ -58,11 +59,16 @@ def commands(output):
 
 
 def completed(path):
-    if not path.exists():
-        return False
+    archive = path.with_suffix('.json.gz')
     try:
-        data = json.loads(path.read_text())
-    except json.JSONDecodeError:
+        if path.exists():
+            data = json.loads(path.read_text())
+        elif archive.exists():
+            with gzip.open(archive, 'rt') as stream:
+                data = json.load(stream)
+        else:
+            return False
+    except (json.JSONDecodeError, EOFError, gzip.BadGzipFile):
         return False
     return data.get('requests') == 128 and all(run['requests'] == 128 for run in data.get('modes', {}).values())
 
@@ -92,8 +98,12 @@ def main():
     status = {key: (128, '完成') if completed(target) else (0, '等待') for key, target, *_ in jobs}
     env = dict(os.environ, OMP_NUM_THREADS='2', NCCL_P2P_DISABLE='1', TORCHDYNAMO_DISABLE='1',
                VLLM_USE_V1='1', VLLM_WORKER_MULTIPROC_METHOD='spawn', PYTHONUNBUFFERED='1')
-    official_env = env | {'PYTHONPATH': ':'.join(str(Path(p).resolve()) for p in
-                          ('../runs/vllm-vlm-reference/overlay', '../runs/vllm-pd/deps', '.'))}
+    official_env = env | {
+        'PYTHONPATH': os.pathsep.join(str(Path(p).resolve()) for p in
+                                    ('../runs/vllm-vlm-reference/overlay', '../runs/vllm-pd/deps', '.')),
+        'PATH': os.pathsep.join((str(Path('../.venv-vllm/bin').resolve()), env.get('PATH', ''))),
+    }
+    official_env.setdefault('MAX_JOBS', '4')
     batch_pattern = re.compile(r'batch (\d+)/(\d+) (?:done|complete)')
     request_pattern = re.compile(r'(\d+)/128 requests complete')
     update_progress(progress, base, status, args.output)

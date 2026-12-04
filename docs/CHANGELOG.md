@@ -995,5 +995,5 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 - `ModelRunner.allocate_kv_cache` 为 `fp8` 模式分配 `torch.float8_e4m3fn`，`transfer_float_pages` 用 `cache.view(torch.uint8)` 经原路径传输。例：同样 100 页的 KV 数据从每元素 2 字节变成 1 字节，缓冲区和记录的传输字节自动减半。
 - `Attention.forward` 在纯 Decode 调用 `fp8_attention.paged_decode`。算子按 `slots = page * PAGE + tokens % PAGE` 访问 FP8 页，按 GQA 映射 KV 头，以 FP32 在线维护最大值、归一化分母和输出累加。例：页表为 `[2, 0]`，长度 321，计算依次使用物理页 2 的 256 个位置和物理页 0 的 65 个位置。Prefill 与混合步继续使用 FlashAttention。
 - `benchmarks.prefix_fp8_matrix` 串行驱动 24 组对照，复用文本 ShareGPT 和图文 TextVQA 样本，记录轨迹、实际命中、EOS、延迟和吞吐，按批次刷新四卡进展页。例：`text-pd-continuous-fp8-prefix` 为文本 2P2D、连续接入、单锁页槽、前缀开启和 FP8。
-- 源码验证运行 `OMP_NUM_THREADS=2 .venv-cuda/bin/python -m pytest -q`，153 项通过，包括视觉前缀边界、FP8 分块 Prefill、跨页和 GQA Decode 对照。四卡实测、可比条件及剩余限制见 [四卡结果](../result/运行结果.md#长系统提示词与-fp8-kv-四卡对照)。固定单位尺度的 FP8 改变数值，输出哈希只能用于检测变化。
+- 源码验证运行 `OMP_NUM_THREADS=2 .venv-cuda/bin/python -m pytest -q`，154 项通过，包括视觉前缀边界、FP8 分块 Prefill、跨页和 GQA Decode 对照。四卡共完成 24 组、3072 次请求。文本 Nano 2P2D 连续接入在前缀开启后加入 FP8，吞吐从 320.3 升至 411.6 token/s，D 页预算阻塞从 26/32 微批降至 0/32。官方通过 vLLM 自带 FlashInfer、视觉塔回退和 NIXL 完成 FP8 测量，官方大体积轨迹以 gzip 无损归档。可比条件及剩余限制见 [四卡结果](../result/运行结果.md#长系统提示词与-fp8-kv-四卡对照)。固定单位尺度的 FP8 改变数值，输出哈希只能用于检测变化。
 - 目标分支为 `main`。提交标题为 `feat: benchmark prefix caching and direct FP8 paged decode`。

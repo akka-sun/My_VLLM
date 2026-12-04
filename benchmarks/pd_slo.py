@@ -203,7 +203,17 @@ def worker(pipe, devices, settings, port):
         if visual:
             from benchmarks.native_vlm_slo import load_prompts
             from nanovllm.engine.paged_vlm_engine import PagedVisualEngine
-            items = load_prompts(settings['model'], settings['dataset'], settings['requests'] + 2, settings['system_prompt'])
+            import torch
+
+            # The four workers prepare identical CPU inputs concurrently.
+            # Cap preprocessing threads without changing timed engine work.
+            original_threads = torch.get_num_threads()
+            torch.set_num_threads(min(original_threads, 2))
+            try:
+                items = load_prompts(settings['model'], settings['dataset'],
+                                     settings['requests'] + 2, settings['system_prompt'])
+            finally:
+                torch.set_num_threads(original_threads)
             prompts = [prompt for prompt, _ in items]
             workload_hash = hashlib.sha256(''.join(h for _, h in items[:-2]).encode()).hexdigest()
             engine_class = PagedVisualEngine

@@ -66,7 +66,7 @@ def worker(conn, devices, role, settings, side_port):
     os.environ['VLLM_NIXL_SIDE_CHANNEL_PORT'] = str(side_port)
     if settings['kv_dtype'] == 'fp8':
         # Ada's FlashAttention backend does not support FP8 KV.
-        os.environ.setdefault('VLLM_ATTENTION_BACKEND', 'TRITON_ATTN_VLLM_V1')
+        os.environ.setdefault('VLLM_ATTENTION_BACKEND', 'FLASHINFER')
     try:
         import torch
         torch.set_num_threads(2)
@@ -76,8 +76,11 @@ def worker(conn, devices, role, settings, side_port):
 
         from vllm import __version__
         prompts, lengths, digest = load_inputs(settings)
+        # FlashInfer's built-in mixed-batch warmup needs nine sequence slots.
+        # The measured driver still submits at most settings['batch'] per stage.
+        max_num_seqs = max(settings['batch'], 9) if settings['kv_dtype'] == 'fp8' else settings['batch']
         opts = dict(model=settings['model'], tensor_parallel_size=len(devices.split(',')), dtype='bfloat16', enforce_eager=True,
-                    max_model_len=settings["max_model_len"], kv_cache_dtype=settings["kv_dtype"], max_num_batched_tokens=2048, max_num_seqs=settings['batch'],
+                    max_model_len=settings["max_model_len"], kv_cache_dtype=settings["kv_dtype"], max_num_batched_tokens=2048, max_num_seqs=max_num_seqs,
                     enable_chunked_prefill=True, enable_prefix_caching=settings["prefix_caching"],
                     disable_custom_all_reduce=True, gpu_memory_utilization=.88 if ',' not in devices else .8,
                     block_size=16, num_gpu_blocks_override=settings['kv_pages'],

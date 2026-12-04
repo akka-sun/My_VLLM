@@ -1,0 +1,84 @@
+{
+  "requests": 2,
+  "output_tokens": 8,
+  "tpot_samples": 2,
+  "seconds": 0.9797174707055092,
+  "itl_samples": 6,
+  "itl_p99_ms": 378.1833089888096,
+  "ttft_p95_ms": 478.77373546361923,
+  "output_tokens_per_second": 8.165619414992243,
+  "tpot_ms": [
+    166.97255273660025,
+    166.97255273660025
+  ],
+  "tpot_slo_over": {
+    "10": 2,
+    "20": 2,
+    "30": 2,
+    "50": 2,
+    "100": 2,
+    "200": 0
+  },
+  "rows": [
+    {
+      "input_tokens": 931,
+      "submit": 5.125999450683594e-06,
+      "tokens_ready": [
+        0.4787788614630699,
+        0.8569621704518795,
+        0.9185528866946697,
+        0.9796965196728706
+      ],
+      "stop_reason": "length",
+      "last_token_id": 58663
+    },
+    {
+      "input_tokens": 833,
+      "submit": 0.00021771341562271118,
+      "tokens_ready": [
+        0.4787788614630699,
+        0.8569621704518795,
+        0.9185528866946697,
+        0.9796965196728706
+      ],
+      "stop_reason": "length",
+      "last_token_id": 1067
+    }
+  ],
+  "output_cap": 4,
+  "requests_at_cap": 2,
+  "ignore_eos": false,
+  "eos_token_ids": [
+    151643,
+    151645
+  ],
+  "requests_stopped_by_eos": 0,
+  "output_sha256": "c494d46a31cfda5e2added12e91f9a23c3b8cc237381725233f20e1966e36f41",
+  "steps": 7,
+  "pure_decode_steps": 3,
+  "partial_prefill_steps": 6,
+  "preemptions": 0,
+  "prefix_hit_tokens": 0,
+  "prefix_caching": true,
+  "kv_blocks": 40,
+  "kv_page_bytes": 5242880,
+  "chat_template": true,
+  "cache_tokenizer_length": true,
+  "model": "../models/Qwen--Qwen3-14B",
+  "options": {
+    "tensor_parallel_size": 4,
+    "enforce_eager": true,
+    "max_model_len": 2048,
+    "max_num_batched_tokens": 2048,
+    "max_num_seqs": 2,
+    "gpu_memory_utilization": 0.86,
+    "long_prefill_token_threshold": 256,
+    "enable_chunked_prefill": true,
+    "distributed_port": 2333,
+    "kv_cache_dtype": "fp8",
+    "kv_cache_max_blocks": 40
+  },
+  "seed": 42,
+  "concurrency": 2,
+  "workload_sha256": "f228e4b4f2762319cb7d93d8af897de5c6be0272e552b4b2b4c5bb697f1e84b5"
+}
