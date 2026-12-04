@@ -42,14 +42,15 @@ def commands(output):
             # Nano pages. Official pages contain 1/16 as many tokens.
             blocks = pages * (2 if fp8 else 1) * (16 if official else 1)
             key = f'{name}-{mode}'
-            target = output / f'{key}.json'
+            destination = output / f'{key}.json'
+            target = destination.with_name(f'{key}-on.json') if module == 'native_vlm_slo' else destination
             cmd = ['../.venv-vllm/bin/python' if official else '.venv-cuda/bin/python',
                    '-m', f'benchmarks.{module}', '--model', model, '--dataset', dataset,
                    '--requests', '128', '--output-tokens', '512', '--system-prompt-file', PROMPT,
                    '--no-prefix-caching' if mode == 'bf16-off' else '--prefix-caching',
                    '--kv-dtype', 'fp8' if fp8 else 'auto',
                    '--kv-pages' if official else '--kv-blocks', str(blocks),
-                   '--output', str(target), *args]
+                   '--output', str(destination), *args]
             if official:
                 cmd.extend(('--max-model-len', '4096'))
             batch = int(args[args.index('--batch') + 1]) if '--batch' in args else None
@@ -104,7 +105,7 @@ def main():
         status[key] = (0, '运行中')
         update_progress(progress, base, status, args.output)
         seen_batches = set()
-        with target.with_suffix('.log').open('a', buffering=1) as log:
+        with (args.output / f'{key}.log').open('a', buffering=1) as log:
             log.write(f'\n$ {shlex.join(cmd)}\n')
             with subprocess.Popen(cmd, env=official_env if official else env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as run:

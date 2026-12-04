@@ -1,4 +1,5 @@
 ﻿import json
+from pathlib import Path
 import pytest
 from benchmarks.compare import compare
 from benchmarks.serve import parse_sse
@@ -145,3 +146,23 @@ def test_decode_stage_slo_excludes_prefill_to_decode_gap():
     assert result['joint_pass']['200'] == 2
     assert result['ttft_p95_ms'] == 1200.
     assert abs(result['tpot_p95_ms'] - 40.) < 1e-6
+
+
+def test_prefix_matrix_preserves_workload_and_accounts_for_visual_output_suffix(tmp_path):
+    from benchmarks.prefix_fp8_matrix import commands
+
+    jobs = {key: (target, command) for key, target, command, _, _ in commands(tmp_path)}
+    assert len(jobs) == 24
+    for target, command in jobs.values():
+        assert command[command.index('--requests') + 1] == '128'
+        assert command[command.index('--output-tokens') + 1] == '512'
+        destination = Path(command[command.index('--output') + 1])
+        if 'benchmarks.native_vlm_slo' in command:
+            assert target == destination.with_name(f'{destination.stem}-on.json')
+        else:
+            assert target == destination
+    for engine in ('text-tp4', 'vision-pd-continuous', 'vision-official'):
+        bf16 = jobs[f'{engine}-bf16-prefix'][1]
+        fp8 = jobs[f'{engine}-fp8-prefix'][1]
+        flag = '--kv-pages' if engine.endswith('official') else '--kv-blocks'
+        assert int(fp8[fp8.index(flag) + 1]) == 2 * int(bf16[bf16.index(flag) + 1])

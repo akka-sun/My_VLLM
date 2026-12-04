@@ -93,7 +93,8 @@ def main():
             warmup = SamplingParams(temperature=0, max_tokens=3, ignore_eos=True)
             params = SamplingParams(temperature=0, max_tokens=args.output_tokens,
                                     ignore_eos=not args.stop_on_eos)
-            metadata = dict(tp=args.gpus, attention_backend='flash_attn', vision_attention_backend='flash_attn' if args.vision_tp else 'sdpa',
+            backend = 'triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' else 'flash_attn'
+            metadata = dict(tp=args.gpus, attention_backend=backend, vision_attention_backend='flash_attn' if args.vision_tp else 'sdpa',
                             vision_tp=args.gpus if args.vision_tp else 1, kv_block_size=engine.config.kvcache_block_size,
                             kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
                             kv_page_bytes=engine.model_runner.kv_bytes_per_block,

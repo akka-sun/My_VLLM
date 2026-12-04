@@ -370,9 +370,16 @@ def run_continuous(pipes, batches, prepare, available, input_lengths, settings, 
                 pages = [(input_lengths[row['index']] + settings['output_tokens'] - 2) // 256 + 1
                          for row in items]
                 target = select_decoder(reservations, pages, settings['decode_capacity'], page_limit)
+                if target is None and any(len(active) + len(pages) <= settings['decode_capacity']
+                                          for active in reservations):
+                    results[index]['kv_reservation_delayed'] = True
                 if target is not None:
                     pending = None
-                    results[index].update(prefill=pre, decode={'rows': pre.pop('completed')}, decoder=target)
+                    results[index].update(
+                        prefill=pre, decode={'rows': pre.pop('completed')}, decoder=target,
+                        reserved_decode_pages=sum(reservations[target].values()) + sum(pages),
+                        active_decode_requests=len(reservations[target]) + len(pages),
+                    )
                     early_count = len(results[index]['decode']['rows'])
                     inflight -= early_count
                     finished += early_count
