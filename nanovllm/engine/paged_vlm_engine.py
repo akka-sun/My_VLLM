@@ -32,7 +32,14 @@ class PagedVisualEngine(LLMEngine):
             encoding = (visual_input_key(pixels, grid), grid, tuple(pixels.shape))
         vision_start = self.config.hf_config.vision_start_token_id
         prefix_limit = ids.index(vision_start) if vision_start in ids else 0
-        request_id = super().add_request(ids, params, priority=priority, prefix_cache_limit=prefix_limit)
+        image_key = None
+        if self.scheduler.block_manager.enable_prefix_caching:
+            key = encoding[0] if encoding else visual_input_key(inputs.pixel_values, inputs.image_grid_thw.tolist())
+            image_key = (prefix_limit, bytes.fromhex(key))
+        request_id = super().add_request(
+            ids, params, priority=priority, prefix_cache_limit=None if image_key else prefix_limit,
+            prefix_image_key=image_key,
+        )
         self.model_runner.pending_visual_inputs[request_id] = inputs
         self._visual[request_id] = (axes[:, 0].tolist(), indices, int(offset.item()), *encoding)
         return request_id

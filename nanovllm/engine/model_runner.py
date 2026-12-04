@@ -221,8 +221,8 @@ class ModelRunner:
         if self.world_size > 1:
             dist.barrier(device_ids=[self.rank])
 
-    def transfer_pinned_pages(self, pages, path, export):
-        self.transfer_float_pages(pages, path, export, False, pinned=True)
+    def transfer_pinned_pages(self, pages, path, export, source_plan=None):
+        self.transfer_float_pages(pages, path, export, False, source_plan, pinned=True)
 
     def close_pinned_kv_slots(self, *, sync=True):
         slots = getattr(self, "pinned_kv_slots", {})
@@ -236,12 +236,12 @@ class ModelRunner:
             dist.barrier(device_ids=[self.rank])
 
     @torch.inference_mode()
-    def transfer_float_pages(self, pages, path, export, packed, *, pinned=False):
+    def transfer_float_pages(self, pages, path, export, packed, source_plan=None, *, pinned=False):
         """Transfer one TP rank's KV page bytes through a shared host file."""
         if self.config.kv_cache_dtype == "int8-reference":
             raise ValueError("PD benchmark does not support INT8 scale sidecars")
         layers = [module for module in self.model.modules() if hasattr(module, "k_cache")]
-        count = len(pages)
+        count, spans = source_plan if source_plan else (len(pages), [(0, len(pages))])
         device = layers[0].k_cache.device
         dtype = torch.uint8 if self.config.kv_cache_dtype == "fp8" else layers[0].k_cache.dtype
         shape = (len(layers), 2, count, *layers[0].k_cache.shape[1:])
@@ -276,7 +276,12 @@ class ModelRunner:
                     if export:
                         host[i, kv].copy_(cache.index_select(0, indices), non_blocking=pinned)
                     else:
-                        cache.index_copy_(0, indices, host[i, kv].to(device, non_blocking=pinned))
+                        cursor = 0
+                        for start, stop in spans:
+                            end = cursor + stop - start
+                            device_pages = host[i, kv, start:stop].to(device, non_blocking=pinned)
+                            cache.index_copy_(0, indices[cursor:end], device_pages)
+                            cursor = end
         torch.cuda.synchronize(device)
         # Ack all ranks before the coordinator permits a consumer or unlinks.
         if self.world_size > 1:
@@ -342,7 +347,7 @@ class ModelRunner:
             input_ids.append(seq.last_token)
             positions.append(len(seq) - 1)
             context_lens.append(len(seq))
-            slot_mapping.append(seq.block_table[-1] * self.block_size + seq.last_block_num_tokens  - 1)
+            slot_mapping.append(seq.block_table[-1] * self.block_size + (len(seq) - 1) % self.block_size)
         input_ids = torch.tensor(input_ids, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         positions = torch.tensor(positions, dtype=torch.int64, pin_memory=True).cuda(non_blocking=True)
         slot_mapping = torch.tensor(slot_mapping, dtype=torch.int32, pin_memory=True).cuda(non_blocking=True)

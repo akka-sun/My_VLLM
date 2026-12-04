@@ -126,3 +126,28 @@ def test_pd_restore_reserves_decode_at_transferred_prompt_boundary():
     scheduled, is_prefill = scheduler.schedule()
     assert scheduled == [seq] and not is_prefill
     assert len(seq.block_table) == 2
+
+
+def test_pd_import_reuses_completed_local_prefix_without_uploading_it():
+    from benchmarks.pd_slo import import_decode
+    from nanovllm.engine.scheduler import Scheduler
+    from nanovllm.sampling_params import SamplingParams
+
+    config = SimpleNamespace(max_num_seqs=2, max_num_batched_tokens=256, eos=9,
+                             kvcache_block_size=16, num_kvcache_blocks=8)
+    scheduler = Scheduler(config)
+    transfers = []
+    engine = SimpleNamespace(scheduler=scheduler,
+                             model_runner=SimpleNamespace(call=lambda *args: transfers.append(args)))
+    prompts = [[1] * 16 + [2], [1] * 16 + [3]]
+    params = SamplingParams(max_tokens=4)
+    import_decode(engine, [{'index': 0, 'output': [7]}], prompts, params, 'slot', False, pinned=True)
+    first = scheduler.running.popleft()
+    prefix_page = first.block_table[0]
+    scheduler.block_manager.deallocate(first)
+    _, marks = import_decode(
+        engine, [{'index': 1, 'output': [7]}], prompts, params, 'slot', False, pinned=True)
+    second = scheduler.running[0]
+    assert second.block_table[0] == prefix_page
+    assert transfers[-1] == ('transfer_pinned_pages', second.block_table[1:], 'slot', False, (2, [(1, 2)]))
+    assert marks['decode_prefix_hit_tokens'] == 16 and marks['imported_pages'] == 1

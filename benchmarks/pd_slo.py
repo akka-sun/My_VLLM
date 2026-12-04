@@ -18,12 +18,19 @@ from benchmarks.shared_prefix import add_options, read_system_prompt
 from benchmarks.native_slo import compact_rows, percentile, summarize, workload
 
 
-def restore_sequence(scheduler, prompt, first_token, params):
+def restore_sequence(scheduler, prompt, first_token, params, *, reuse=False, image_key=None):
     from nanovllm.engine.sequence import Sequence, SequenceStatus
 
     seq = Sequence(prompt, params)
-    seq.prefix_cache_limit = 0
-    if scheduler.block_manager.allocate_slots(seq, len(prompt)) is None:
+    seq.block_size = scheduler.block_size
+    if not reuse:
+        seq.prefix_cache_limit = 0
+    if image_key is not None:
+        seq.prefix_image_key = image_key
+    manager = scheduler.block_manager
+    hits = manager.get_computed_blocks(seq)
+    seq.imported_prefix_blocks = len(hits)
+    if manager.allocate_slots(seq, len(prompt) - len(hits) * seq.block_size, hits) is None:
         raise RuntimeError("insufficient destination KV pages")
     seq.num_computed_tokens = len(prompt)
     seq.append_token(first_token)
@@ -84,6 +91,9 @@ def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
                 continue
             row = rows[seq.seq_id]
             row.update(tokens_ready=[end], output=[seq.last_token], finished_at_prefill=seq.is_finished)
+            image_key = getattr(seq, 'prefix_image_key', None)
+            if image_key is not None and not seq.is_finished:
+                row['prefix_image_key'] = (image_key[0], image_key[1].hex())
             if not seq.is_finished:
                 scheduler.running.remove(seq)
                 seqs[seq.seq_id] = seq
@@ -114,23 +124,49 @@ def import_decode(engine, items, prompts, params, path, visual, *, pinned):
     started = perf_counter()
     scheduler = engine.scheduler
     rows = {}
-    pages = []
+    pages, spans, restored = [], [], []
+    manager = scheduler.block_manager
+    source_count = reused = 0
     for row in items:
         prompt = prompts[row['index']]
         ids = prompt.inputs.input_ids[0].tolist() if visual else prompt
-        seq = restore_sequence(scheduler, ids, row['output'][0], params)
-        pages.extend(seq.block_table)
+        key = row.pop('prefix_image_key', None)
+        image_key = (key[0], bytes.fromhex(key[1])) if key else None
+        reuse = manager.enable_prefix_caching and (not visual or image_key is not None)
+        seq = restore_sequence(scheduler, ids, row['output'][0], params, reuse=reuse, image_key=image_key)
+        skip = seq.imported_prefix_blocks
+        if len(seq.block_table) > skip:
+            span = (source_count + skip, source_count + len(seq.block_table))
+            if spans and spans[-1][1] == span[0]:
+                spans[-1] = (spans[-1][0], span[1])
+            else:
+                spans.append(span)
+            pages.extend(seq.block_table[skip:])
+        source_count += len(seq.block_table)
+        reused += skip
+        restored.append(seq)
         rows[seq.seq_id] = row
         if visual:
             engine.restore_decode_position(seq.seq_id, row['offset'])
         scheduler.running.append(seq)
     import_start = perf_counter()
+    transfer_plan = (source_count, spans) if reused else None
     if pages:
         if pinned:
-            engine.model_runner.call('transfer_pinned_pages', pages, path, False)
+            engine.model_runner.call('transfer_pinned_pages', pages, path, False, transfer_plan)
         else:
-            engine.model_runner.call('transfer_float_pages', pages, path, False, False)
-    return rows, dict(started=started, import_start=import_start, import_end=perf_counter())
+            engine.model_runner.call('transfer_float_pages', pages, path, False, False, transfer_plan)
+    import_end = perf_counter()
+    for seq in restored:
+        start = seq.imported_prefix_blocks * seq.block_size
+        seq.num_scheduled_tokens = seq.num_prompt_tokens - start
+        seq.num_computed_tokens = start
+        manager.hash_blocks(seq)
+        seq.num_computed_tokens = seq.num_prompt_tokens
+        seq.num_scheduled_tokens = 0
+    return rows, dict(started=started, import_start=import_start, import_end=import_end,
+                      decode_prefix_hit_tokens=reused * scheduler.block_size,
+                      imported_pages=len(pages))
 
 
 def decode(engine, items, prompts, params, path, visual, *, acknowledge_import=None):
@@ -232,7 +268,7 @@ def worker(pipe, devices, settings, port):
             enforce_eager=True, max_model_len=max_len, max_num_batched_tokens=2048,
             enable_chunked_prefill=True, long_prefill_token_threshold=256, max_num_seqs=settings.get('decode_capacity') or settings['batch'],
             gpu_memory_utilization=.88 if len(devices.split(',')) == 1 else .8, kv_cache_max_blocks=settings['kv_blocks'],
-            kv_cache_dtype=settings['kv_dtype'],
+            kvcache_block_size=settings['kv_page_size'], kv_cache_dtype=settings['kv_dtype'],
         )
         engine._vocab_size = len(engine.tokenizer)
         engine.scheduler.block_manager.enable_prefix_caching = False
@@ -377,7 +413,7 @@ def run_continuous(pipes, batches, prepare, available, input_lengths, settings, 
                 index, job = pending
                 path, pre = job.result()
                 items = pre['handoff']
-                pages = [(input_lengths[row['index']] + settings['output_tokens'] - 2) // 256 + 1
+                pages = [(input_lengths[row['index']] + settings['output_tokens'] - 2) // settings['kv_page_size'] + 1
                          for row in items]
                 target = select_decoder(reservations, pages, settings['decode_capacity'], page_limit)
                 if target is None and any(len(active) + len(pages) <= settings['decode_capacity']
@@ -548,6 +584,8 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
         traces.append(dict(batch=i, **batch))
     data = summarize(rows, seconds)
     data['output_sha256'] = hashlib.sha256(json.dumps([outputs[i] for i in sorted(outputs)]).encode()).hexdigest()
+    data['decode_prefix_hit_tokens'] = sum(batch.get('decode', {}).get('decode_prefix_hit_tokens', 0) for batch in traces)
+    data['imported_pages'] = sum(batch.get('decode', {}).get('imported_pages', 0) for batch in traces)
     data['prefix_hit_tokens'] = sum(batch.get('prefill', {}).get('prefix_hit_tokens', 0) for batch in traces)
     data.update(clock_origin=origin, batches=traces, decoder_traces=decoder_traces)
     if mode != 'colocated':
@@ -567,7 +605,7 @@ def main():
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
     parser.add_argument('--pd-only', action='store_true')
-    parser.add_argument('--kv-blocks', type=int, default=206)
+    parser.add_argument('--kv-blocks', type=int)
     parser.add_argument('--transfer-slots', type=int, nargs='+',
                         help='Run a shared-memory baseline and the listed pinned slot counts')
     parser.add_argument('--pinned-only', action='store_true')
@@ -577,6 +615,8 @@ def main():
     parser.add_argument('--port', type=int, default=24800)
     add_options(parser)
     args = parser.parse_args()
+    if args.kv_blocks is None:
+        args.kv_blocks = 206 * 256 // max(1, args.kv_page_size)
     groups = [group.split(',') for group in args.groups]
     if min(args.requests, args.batch, args.output_tokens, args.kv_blocks) < 1 or (
         len(groups) < 2 or any(len(g) != len(groups[0]) for g in groups)
@@ -596,15 +636,15 @@ def main():
                for start in range(0, args.requests, args.batch)]
     with stages(settings, args.groups) as (pipes, ready):
         if args.continuous and any(
-            sum((ready['input_lengths'][i] + args.output_tokens - 2) // 256 + 1 for i in batch)
+            sum((ready['input_lengths'][i] + args.output_tokens - 2) // args.kv_page_size + 1 for i in batch)
             > ready['kv_blocks'] for batch in batches
         ):
             raise ValueError('at least one microbatch exceeds Decode KV capacity')
         data = dict(model=args.model, dataset=str(args.dataset), groups=args.groups, visual=args.visual,
                     requests=args.requests, concurrency=args.inflight if args.continuous else len(groups) * args.batch, output_tokens_limit=args.output_tokens,
                     chunked=True, visual_encoder_tp=False, max_model_len=4096 if settings["system_prompt"] else 3072, max_num_batched_tokens=2048,
-                    chunk_threshold=256, kv_block_size=256, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
-                    attention_backend='triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' else 'flash_attn', enforce_eager=True, **ready, modes={})
+                    chunk_threshold=256, kv_block_size=args.kv_page_size, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
+                    attention_backend='triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' or args.kv_page_size == 16 else 'flash_attn', enforce_eager=True, **ready, modes={})
         if args.continuous:
             data.update(microbatch_size=args.batch, decode_capacity=args.decode_capacity,
                         decode_policy='continuous')

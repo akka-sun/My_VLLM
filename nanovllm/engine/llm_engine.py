@@ -19,7 +19,6 @@ class LLMEngine:
         config_kwargs = {k: v for k, v in kwargs.items() if k in config_fields}
         config = Config(model, **config_kwargs)
         self.config = config
-        Sequence.block_size = config.kvcache_block_size
         self.ps = []
         self.events = []
         ctx = mp.get_context("spawn")
@@ -56,7 +55,8 @@ class LLMEngine:
             for p in self.ps:
                 p.join()
 
-    def add_request(self, prompt: str | list[int], sampling_params: SamplingParams, *, priority: int = 0, prefix_cache_limit: int | None = None):
+    def add_request(self, prompt: str | list[int], sampling_params: SamplingParams, *, priority: int = 0, prefix_cache_limit: int | None = None,
+                    prefix_image_key: tuple[int, bytes] | None = None):
         if isinstance(priority, bool) or not isinstance(priority, int):
             raise ValueError("priority must be an integer")
         if priority != 0 and self.scheduler.policy != "priority":
@@ -81,6 +81,8 @@ class LLMEngine:
         seq = Sequence(prompt, sampling_params, priority=priority)
         if prefix_cache_limit is not None:
             seq.prefix_cache_limit = prefix_cache_limit
+        if prefix_image_key is not None:
+            seq.prefix_image_key = prefix_image_key
         self.scheduler.add(seq)
         return seq.seq_id
 

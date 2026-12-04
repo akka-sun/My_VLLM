@@ -14,6 +14,8 @@ def add_options(parser, *, prefix_default=False, official=False):
     parser.add_argument('--system-prompt-file', type=Path)
     parser.add_argument('--prefix-caching', action=argparse.BooleanOptionalAction, default=prefix_default)
     parser.add_argument('--kv-dtype', choices=('auto', 'fp8'), default='auto')
+    if not official:
+        parser.add_argument("--kv-page-size", type=int, default=16)
     if official:
         parser.add_argument('--max-model-len', type=int, default=3072)
 

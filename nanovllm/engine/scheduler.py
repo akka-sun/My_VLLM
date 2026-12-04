@@ -23,9 +23,10 @@ class Scheduler:
         self.eos_ids = frozenset((config.eos,) if isinstance(config.eos, int) else config.eos or ())
         self.block_size = config.kvcache_block_size
         is_visual = getattr(getattr(config, "hf_config", None), "model_type", None) == "qwen3_vl"
-        # Token IDs alone do not distinguish images represented by the same placeholders.
-        self.block_manager = BlockManager(config.num_kvcache_blocks, config.kvcache_block_size,
-                                          enable_prefix_caching=not is_visual)
+        self.block_manager = BlockManager(
+            config.num_kvcache_blocks, config.kvcache_block_size,
+            enable_prefix_caching=getattr(config, "enable_prefix_caching", not is_visual),
+        )
         self.waiting: deque[Sequence] = deque()
         self.running: deque[Sequence] = deque()
 
@@ -33,6 +34,7 @@ class Scheduler:
         return not self.waiting and not self.running
 
     def add(self, seq: Sequence):
+        seq.block_size = self.block_size
         if seq.num_tokens > len(self.block_manager.blocks) * self.block_size:
             raise ValueError("sequence exceeds total KV cache capacity")
         self._enqueue(seq)

@@ -1,6 +1,6 @@
-from collections import deque
+from array import array
+from collections import OrderedDict
 import xxhash
-import numpy as np
 
 from nanovllm.engine.sequence import Sequence
 
@@ -33,19 +33,21 @@ class BlockManager:
         self.enable_prefix_caching = enable_prefix_caching
         self.blocks: list[Block] = [Block(i) for i in range(num_blocks)]
         self.hash_to_block_id: dict[int, int] = dict()
-        self.free_block_ids: deque[int] = deque(range(num_blocks))
+        self.free_block_ids = OrderedDict.fromkeys(range(num_blocks))
         self.used_block_ids: set[int] = set()
 
     @classmethod
-    def compute_hash(cls, token_ids: list[int], prefix: int = -1):
+    def compute_hash(cls, token_ids: list[int], prefix: int = -1, salt: bytes = b""):
         h = xxhash.xxh64()
         if prefix != -1:
             h.update(prefix.to_bytes(8, "little"))
-        h.update(np.array(token_ids).tobytes())
+        h.update(array("Q", token_ids))
+        if salt:
+            h.update(salt)
         return h.intdigest()
 
     def _allocate_block(self) -> int:
-        block_id = self.free_block_ids.popleft()
+        block_id, _ = self.free_block_ids.popitem(last=False)
         block = self.blocks[block_id]
         assert block.ref_count == 0
         if block.hash != -1 and self.hash_to_block_id.get(block.hash) == block_id:
@@ -57,7 +59,7 @@ class BlockManager:
     def _deallocate_block(self, block_id: int):
         assert self.blocks[block_id].ref_count == 0
         self.used_block_ids.remove(block_id)
-        self.free_block_ids.append(block_id)
+        self.free_block_ids[block_id] = None
 
     def get_computed_blocks(self, seq: Sequence) -> list[int]:
         """Find reusable full prefix pages, leaving at least one query token.
@@ -70,9 +72,11 @@ class BlockManager:
         h = -1
         hits = []
         limit = getattr(seq, "prefix_cache_limit", seq.num_tokens)
+        visual = getattr(seq, "prefix_image_key", None)
         for i in range(min(limit, seq.num_tokens - 1) // self.block_size):
             token_ids = seq.block(i)
-            h = self.compute_hash(token_ids, h)
+            salt = visual[1] if visual and i == visual[0] // self.block_size else b""
+            h = self.compute_hash(token_ids, h, salt)
             block_id = self.hash_to_block_id.get(h, -1)
             if block_id == -1 or self.blocks[block_id].token_ids != token_ids:
                 break
@@ -112,7 +116,7 @@ class BlockManager:
                 block.ref_count += 1
             else:
                 block.ref_count = 1
-                self.free_block_ids.remove(block_id)
+                del self.free_block_ids[block_id]
                 self.used_block_ids.add(block_id)
             seq.block_table.append(block_id)
         self.prefix_hit_tokens += len(computed_blocks) * self.block_size
@@ -153,9 +157,11 @@ class BlockManager:
         if start >= end:
             return
         h = self.blocks[seq.block_table[start - 1]].hash if start > 0 else -1
+        visual = getattr(seq, "prefix_image_key", None)
         for i in range(start, end):
             block = self.blocks[seq.block_table[i]]
             token_ids = seq.block(i)
-            h = self.compute_hash(token_ids, h)
+            salt = visual[1] if visual and i == visual[0] // self.block_size else b""
+            h = self.compute_hash(token_ids, h, salt)
             block.update(h, token_ids)
             self.hash_to_block_id[h] = block.block_id

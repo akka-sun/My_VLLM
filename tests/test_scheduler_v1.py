@@ -381,3 +381,19 @@ def test_visual_prefix_shares_complete_text_pages_only():
         tick(sched)
     assert sched.block_manager.prefix_hit_tokens == 256
     assert len(sched.block_manager.hash_to_block_id) == 1
+
+
+def test_visual_digest_shares_only_image_independent_pages_between_images():
+    manager = BlockManager(16, 16)
+    ids = list(range(49))
+    first = Sequence(ids)
+    first.block_size = 16
+    first.prefix_image_key = (20, b"image-a")
+    assert manager.allocate_slots(first, len(ids)) is not None
+    first.num_scheduled_tokens = len(ids)
+    manager.hash_blocks(first)
+    for image, expected in [(b"image-a", 3), (b"image-b", 1)]:
+        candidate = Sequence(ids)
+        candidate.block_size = 16
+        candidate.prefix_image_key = (20, image)
+        assert manager.get_computed_blocks(candidate) == first.block_table[:expected]

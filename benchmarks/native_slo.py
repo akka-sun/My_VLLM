@@ -186,7 +186,7 @@ def main():
                 max_num_batched_tokens=2048 if args.system_prompt_file and args.chunked else context, max_num_seqs=args.concurrency,
                 gpu_memory_utilization=.86, long_prefill_token_threshold=256,
                 enable_chunked_prefill=args.chunked, distributed_port=args.port,
-                kv_cache_dtype=args.kv_dtype, kv_cache_max_blocks=args.kv_blocks)
+                kvcache_block_size=args.kv_page_size, kv_cache_dtype=args.kv_dtype, kv_cache_max_blocks=args.kv_blocks)
     engine = LLM(args.model, **opts)
     engine.scheduler.block_manager.enable_prefix_caching = args.prefix_caching
     try:
@@ -206,7 +206,8 @@ def main():
         params = SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
         engine.generate([[1, 42, 513], [17, 32, 64]], SamplingParams(temperature=0, max_tokens=4, ignore_eos=True), use_tqdm=False)
         data = measure(engine, prompts, params, args.concurrency, args.trace_steps)
-        data.update(prefix_caching=args.prefix_caching, kv_blocks=engine.config.num_kvcache_blocks,
+        backend = 'triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' or args.kv_page_size == 16 else 'flash_attn'
+        data.update(attention_backend=backend, kv_block_size=engine.config.kvcache_block_size, prefix_caching=args.prefix_caching, kv_blocks=engine.config.num_kvcache_blocks,
                     kv_page_bytes=engine.model_runner.kv_bytes_per_block,
                     chat_template=args.chat_template, cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
                     workload_sha256=hashlib.sha256(json.dumps(prompts).encode()).hexdigest())

@@ -58,5 +58,5 @@ def visual_input_key(pixels, grid):
     import hashlib
 
     digest = hashlib.sha256(repr((tuple(pixels.shape), pixels.dtype, grid)).encode())
-    digest.update(pixels.contiguous().view(torch.uint8).numpy())
+    digest.update(pixels.detach().contiguous().view(torch.uint8).cpu().numpy())
     return digest.hexdigest()

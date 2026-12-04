@@ -86,7 +86,8 @@ class Attention(nn.Module):
                 context.max_seqlen_q, context.max_seqlen_k, softmax_scale=self.scale, causal=True)
         if k_cache.numel() and v_cache.numel():
             store_kvcache(k, v, k_cache, v_cache, context.slot_mapping)
-        if k_cache.dtype == torch.float8_e4m3fn and k_cache.numel():
+        fp8 = k_cache.dtype == torch.float8_e4m3fn
+        if k_cache.numel() and (fp8 or k_cache.size(1) == 16):
             if not context.is_prefill:
                 from nanovllm.layers.fp8_attention import paged_decode
 
@@ -97,9 +98,12 @@ class Attention(nn.Module):
                         context.block_tables, context.cu_seqlens_k, k_cache.size(1),
                         int(context.cu_seqlens_k[-1]))
                 slots = context.packed_kv_slots
-                k, v = (cache.view(torch.uint8).flatten(0, 1).index_select(0, slots)
+                if not fp8:
+                    k, v = (cache.flatten(0, 1).index_select(0, slots) for cache in (k_cache, v_cache))
+                else:
+                    k, v = (cache.view(torch.uint8).flatten(0, 1).index_select(0, slots)
                         .view(torch.float8_e4m3fn).to(q.dtype) for cache in (k_cache, v_cache))
-            else:
+            elif fp8:
                 k, v = (x.clamp(-448, 448).to(torch.float8_e4m3fn).to(q.dtype) for x in (k, v))
             return flash_attn_varlen_func(
                 q, k, v, context.cu_seqlens_q, context.cu_seqlens_k,

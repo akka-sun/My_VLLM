@@ -997,3 +997,11 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 - `benchmarks.prefix_fp8_matrix` 串行驱动 24 组对照，复用文本 ShareGPT 和图文 TextVQA 样本，记录轨迹、实际命中、EOS、延迟和吞吐，按批次刷新四卡进展页。例：`text-pd-continuous-fp8-prefix` 为文本 2P2D、连续接入、单锁页槽、前缀开启和 FP8。
 - 源码验证运行 `OMP_NUM_THREADS=2 .venv-cuda/bin/python -m pytest -q`，154 项通过，包括视觉前缀边界、FP8 分块 Prefill、跨页和 GQA Decode 对照。四卡共完成 24 组、3072 次请求。文本 Nano 2P2D 连续接入在前缀开启后加入 FP8，吞吐从 320.3 升至 411.6 token/s，D 页预算阻塞从 26/32 微批降至 0/32。官方通过 vLLM 自带 FlashInfer、视觉塔回退和 NIXL 完成 FP8 测量，官方大体积轨迹以 gzip 无损归档。可比条件及剩余限制见 [四卡结果](../result/运行结果.md#长系统提示词与-fp8-kv-四卡对照)。固定单位尺度的 FP8 改变数值，输出哈希只能用于检测变化。
 - 目标分支为 `main`。提交标题为 `feat: benchmark prefix caching and direct FP8 paged decode`。
+
+## 2026-12-04：Nano-vLLM 16-token KV 页和 P/D 前缀复用
+
+- `Config.kvcache_block_size` 默认改为 16。纯 Decode 的 Triton 算子按照每个位置所在的页加载 KV。一个 32-token tile 可跨两个 16-token 物理页。分块 Prefill 和混合步仍用 FlashAttention，先沿块表收集 KV。旧 256-token 配置仍可显式运行。
+- `BlockManager` 用有序字典管理空闲页，前缀页续用可直接按页 ID 删除空闲项。页哈希改用紧凑的整数缓冲。图文视觉页混入真实处理后图像的摘要。例：两张不同图片配同一系统提示时，只能共享视觉起始页之前的页。
+- `pd_slo.import_decode` 为 D 注册已导入的完整页，并在下一批复用本地缓存。例：一个两页请求命中第一页，只把共享内存中的第二页复制到 D。页的发布在传输完成之后，P 导出仍保留原来的共享内存或单锁页路径。
+- 复测使用 `--nano-page-size 16 --native-only`。每个路径以原 KV 显存字节数换算新页数，输出和 SLO 口径沿用上轮。[结果](../result/运行结果.md#nano-vllm-16-token-kv-页与前缀缓存复测)
+- 目标分支 `main`。主体提交标题为 `feat: use 16-token KV pages and reuse decode prefixes`。

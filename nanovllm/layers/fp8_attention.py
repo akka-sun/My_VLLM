@@ -1,4 +1,4 @@
-"""E4M3 paged Decode with tile-local conversion and FP32 softmax."""
+"""BF16 and E4M3 paged Decode with tile-local conversion and FP32 softmax."""
 import torch
 import triton
 import triton.language as tl
@@ -20,10 +20,13 @@ def _decode(Q, K, V, Tables, Lengths, Out, SCALE: tl.constexpr,
     accumulator = tl.full((DIM,), 0, tl.float32)
     for start in range(0, length, TILE):
         tokens = start + tl.arange(0, TILE)
-        page = tl.load(Tables + row * TABLE_WIDTH + start // PAGE)
+        valid = tokens < length
+        if TILE <= PAGE:
+            page = tl.load(Tables + row * TABLE_WIDTH + start // PAGE)
+        else:
+            page = tl.load(Tables + row * TABLE_WIDTH + tokens // PAGE, valid, 0)
         slots = page * PAGE + tokens % PAGE
         offsets = (slots[:, None] * KV_HEADS + kv_head) * DIM + dims[None, :]
-        valid = tokens < length
         k = tl.load(K + offsets, valid[:, None], 0.0).to(tl.float32)
         v = tl.load(V + offsets, valid[:, None], 0.0).to(tl.float32)
         score = tl.where(valid, tl.sum(k * q[None, :], 1) * SCALE, -float("inf"))
@@ -39,7 +42,7 @@ def _decode(Q, K, V, Tables, Lengths, Out, SCALE: tl.constexpr,
 def paged_decode(q, k, v, tables, lengths, scale):
     q = q.contiguous()
     output = torch.empty_like(q)
-    tile = min(32, k.size(1))
+    tile = 32
     _decode[(q.size(0), q.size(1))](
         q, k, v, tables, lengths, output, scale, q.size(1), k.size(2),
         q.size(2), k.size(1), tables.size(1), tile,

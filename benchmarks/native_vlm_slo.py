@@ -60,8 +60,10 @@ def main():
     parser.add_argument('--batch-decode', action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument('--chunked', choices=('both', 'on', 'off'), default='both')
     add_options(parser)
-    parser.add_argument("--kv-blocks", type=int, default=1024)
+    parser.add_argument("--kv-blocks", type=int)
     args = parser.parse_args()
+    if args.kv_blocks is None:
+        args.kv_blocks = 1024 * 256 // max(1, args.kv_page_size)
     system_prompt = read_system_prompt(args)
     if (args.prefix_caching or args.kv_dtype != "auto") and args.backend != "paged-tp":
         parser.error("prefix caching and FP8 require paged-tp")
@@ -87,13 +89,13 @@ def main():
                 args.model, tensor_parallel_size=args.gpus, max_num_seqs=args.concurrency,
                 max_model_len=max(2048, max(len(p) for p, _ in candidates) + args.output_tokens) if system_prompt else 2048, max_num_batched_tokens=2048, long_prefill_token_threshold=256,
                 enable_chunked_prefill=chunked, enforce_eager=True, distributed_port=args.port,
-                gpu_memory_utilization=.76, kv_cache_max_blocks=args.kv_blocks, kv_cache_dtype=args.kv_dtype, vision_tensor_parallel=args.vision_tp,
+                gpu_memory_utilization=.76, kvcache_block_size=args.kv_page_size, kv_cache_max_blocks=args.kv_blocks, kv_cache_dtype=args.kv_dtype, vision_tensor_parallel=args.vision_tp,
             )
             engine.scheduler.block_manager.enable_prefix_caching = False
             warmup = SamplingParams(temperature=0, max_tokens=3, ignore_eos=True)
             params = SamplingParams(temperature=0, max_tokens=args.output_tokens,
                                     ignore_eos=not args.stop_on_eos)
-            backend = 'triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' else 'flash_attn'
+            backend = 'triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' or args.kv_page_size == 16 else 'flash_attn'
             metadata = dict(tp=args.gpus, attention_backend=backend, vision_attention_backend='flash_attn' if args.vision_tp else 'sdpa',
                             vision_tp=args.gpus if args.vision_tp else 1, kv_block_size=engine.config.kvcache_block_size,
                             kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,

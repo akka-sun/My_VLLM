@@ -67,7 +67,8 @@ class Config:
     speculative_config: dict | None = None
     hf_config: AutoConfig | None = None
     eos: int | tuple[int, ...] = -1
-    kvcache_block_size: int = 256
+    enable_prefix_caching: bool = True
+    kvcache_block_size: int = 16
     num_kvcache_blocks: int = -1
     enable_chunked_prefill: bool = True
     distributed_port: int = 2333
@@ -95,7 +96,8 @@ class Config:
         if self.quantization not in (None, "int8"):
             raise ValueError("quantization must be None or 'int8'")
         assert os.path.isdir(self.model)
-        assert self.kvcache_block_size % 256 == 0
+        if self.kvcache_block_size != 16 and (self.kvcache_block_size < 256 or self.kvcache_block_size % 256):
+            raise ValueError("KV page size must be 16 or a positive multiple of 256")
         assert 1 <= self.tensor_parallel_size <= 8
         self.hf_config = AutoConfig.from_pretrained(self.model)
         if self.kv_int8_layers is not None:
