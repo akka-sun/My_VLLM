@@ -129,3 +129,19 @@ def test_pd_decoder_admission_uses_request_and_page_capacity():
     assert select_decoder([{1: 7}, {2: 2}, {}], [4, 4], 3, 10) == 2
     assert select_decoder([{1: 7}, {2: 2}], [4, 4], 3, 10) == 1
     assert select_decoder([{1: 7}, {2: 2}], [4, 4], 2, 10) is None
+
+
+def test_decode_stage_slo_excludes_prefill_to_decode_gap():
+    from benchmarks.pd_slo import decode_stage_slo
+
+    rows = [
+        {'submit': 0., 'tokens_ready': [.2, 1.2, 1.24, 1.28]},
+        {'submit': 0., 'tokens_ready': [.3]},
+        {'submit': 0., 'tokens_ready': [.1, .4]},
+    ]
+    result = decode_stage_slo(rows)
+    assert result['requests_with_d_output'] == 2
+    assert result['requests_with_d_intervals'] == 1
+    assert result['joint_pass']['200'] == 2
+    assert result['ttft_p95_ms'] == 1200.
+    assert abs(result['tpot_p95_ms'] - 40.) < 1e-6

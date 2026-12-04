@@ -14,7 +14,7 @@ from time import perf_counter
 import traceback
 
 from benchmarks.native_pd import receive
-from benchmarks.native_slo import compact_rows, summarize, workload
+from benchmarks.native_slo import compact_rows, percentile, summarize, workload
 
 
 def restore_sequence(scheduler, prompt, first_token, params):
@@ -408,6 +408,30 @@ def run_continuous(pipes, batches, prepare, available, input_lengths, settings, 
     return [receive(decoder) for decoder in decoders]
 
 
+def decode_stage_slo(rows):
+    """Measure the D output stream independently of the P-to-D handoff."""
+    ttft, itl, tpot = [], [], []
+    joint = {str(limit): 0 for limit in (100, 200, 500)}
+    for row in rows:
+        times = row['tokens_ready'][1:]
+        if not times:
+            continue
+        gaps = [1000 * (b - a) for a, b in zip(times, times[1:])]
+        first = 1000 * (times[0] - row['submit'])
+        average = 1000 * (times[-1] - times[0]) / len(gaps) if gaps else None
+        longest = max(gaps, default=0)
+        row.update(d_ttft_ms=first, d_itl_max_ms=longest, d_tpot_ms=average)
+        ttft.append(first)
+        itl.extend(gaps)
+        if average is not None:
+            tpot.append(average)
+        for limit in joint:
+            joint[limit] += longest <= int(limit) and (average is None or average <= 100)
+    return dict(requests_with_d_output=len(ttft), requests_with_d_intervals=len(tpot),
+                ttft_p95_ms=percentile(ttft, .95), itl_p99_ms=percentile(itl, .99),
+                tpot_p95_ms=percentile(tpot, .95), joint_pass=joint)
+
+
 def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0,
              continuous=None, ready=None):
     results = {}
@@ -501,6 +525,8 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
     data = summarize(rows, seconds)
     data['output_sha256'] = hashlib.sha256(json.dumps([outputs[i] for i in sorted(outputs)]).encode()).hexdigest()
     data.update(clock_origin=origin, batches=traces, decoder_traces=decoder_traces)
+    if mode != 'colocated':
+        data['decode_stage_slo'] = decode_stage_slo(rows)
     compact_rows(data)
     return data
 

@@ -982,3 +982,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 `ModelRunner.transfer_pinned_pages` 复用图文锁页传输，等宽 TP2 每个 rank 映射各自的槽文件，跨 rank 同步确认后才能归还。原 `/dev/shm` 路径保留用于只改变图文调度的对照。
 
 四卡冒烟、四组正式各 128 条及逐请求输入索引核验通过，完整套件 149 项通过。图文 1P3D 单锁页 43.90 秒，图文 2P2D 原共享内存 63.11 秒、单锁页 60.82 秒，文本 2P2D 单锁页 173.85 秒。全量输出哈希在配置间有差异，尚未评估回答质量。对照、阶段计时和文本剩余优化点见 [运行结果](../result/运行结果.md)。提交标题 `bench: admit decode requests continuously in split inference`，目标分支 `origin/main`。
+
+## 2026-11-30：增加 P/D 的 D 端输出 SLO 口径
+
+`decode_stage_slo` 从第一条 D 输出计算 ITL 和 TPOT，同时把提交至 D 首输出记作 TTFT。例：P 在 0.2 秒就绪，D 在 1.2、1.24、1.28 秒输出时，D TTFT 为 1.2 秒，D TPOT 为 40 ms/token。保留原口径，针对历史结果核对首末时间与最大间隔后重算。评测测试 11 项通过。提交标题 `bench: report decode-stage SLO for split inference`，目标分支 `origin/main`。
