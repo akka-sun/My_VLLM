@@ -28,6 +28,7 @@ class BlockManager:
     def __init__(self, num_blocks: int, block_size: int, *, enable_prefix_caching=True):
         if num_blocks < 1 or block_size < 1:
             raise ValueError("KV cache block count and size must be positive")
+        self.prefix_hit_tokens = 0
         self.block_size = block_size
         self.enable_prefix_caching = enable_prefix_caching
         self.blocks: list[Block] = [Block(i) for i in range(num_blocks)]
@@ -68,7 +69,8 @@ class BlockManager:
             return []
         h = -1
         hits = []
-        for i in range((seq.num_tokens - 1) // self.block_size):
+        limit = getattr(seq, "prefix_cache_limit", seq.num_tokens)
+        for i in range(min(limit, seq.num_tokens - 1) // self.block_size):
             token_ids = seq.block(i)
             h = self.compute_hash(token_ids, h)
             block_id = self.hash_to_block_id.get(h, -1)
@@ -113,6 +115,7 @@ class BlockManager:
                 self.free_block_ids.remove(block_id)
                 self.used_block_ids.add(block_id)
             seq.block_table.append(block_id)
+        self.prefix_hit_tokens += len(computed_blocks) * self.block_size
         new_blocks = [self._allocate_block() for _ in range(num_new_blocks)]
         seq.block_table.extend(new_blocks)
         seq.num_computed_tokens = computed
@@ -146,7 +149,9 @@ class BlockManager:
             return
         start = seq.num_cached_tokens // self.block_size
         end = (seq.num_cached_tokens + seq.num_scheduled_tokens) // self.block_size
-        if start == end: return
+        end = min(end, getattr(seq, "prefix_cache_limit", seq.num_tokens) // self.block_size)
+        if start >= end:
+            return
         h = self.blocks[seq.block_table[start - 1]].hash if start > 0 else -1
         for i in range(start, end):
             block = self.blocks[seq.block_table[i]]

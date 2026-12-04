@@ -11,10 +11,11 @@ from PIL import Image
 from transformers import AutoProcessor
 
 from benchmarks.native_slo import compact_rows, measure
+from benchmarks.shared_prefix import add_options, read_system_prompt, system_messages
 from nanovllm.engine.vlm_engine import Prompt, VisualEngine
 
 
-def load_prompts(model, dataset, count_requested):
+def load_prompts(model, dataset, count_requested, system_prompt=""):
     import pyarrow.parquet as pq
 
     proc = AutoProcessor.from_pretrained(model, local_files_only=True)
@@ -27,9 +28,14 @@ def load_prompts(model, dataset, count_requested):
                                                         {'type': 'text', 'text': row['question']}]}]
                 inputs = proc.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
                                                   return_dict=True, return_tensors='pt')
-            count = inputs.input_ids.shape[1]
-            if 64 <= count <= 1900:
-                picks.append((Prompt(inputs), hashlib.sha256(raw + row['question'].encode()).hexdigest()))
+                count = inputs.input_ids.shape[1]
+                if 64 <= count <= 1900:
+                    if system_prompt:
+                        inputs = proc.apply_chat_template(
+                            system_messages(system_prompt, visual=True) + messages, tokenize=True,
+                            add_generation_prompt=True, return_dict=True, return_tensors='pt')
+                    digest = hashlib.sha256(raw + row['question'].encode() + system_prompt.encode()).hexdigest()
+                    picks.append((Prompt(inputs), digest))
             if len(picks) == count_requested:
                 break
         if len(picks) == count_requested:
@@ -53,9 +59,14 @@ def main():
     parser.add_argument('--port', type=int, default=24786)
     parser.add_argument('--batch-decode', action=argparse.BooleanOptionalAction, default=False)
     parser.add_argument('--chunked', choices=('both', 'on', 'off'), default='both')
+    add_options(parser)
+    parser.add_argument("--kv-blocks", type=int, default=1024)
     args = parser.parse_args()
+    system_prompt = read_system_prompt(args)
+    if (args.prefix_caching or args.kv_dtype != "auto") and args.backend != "paged-tp":
+        parser.error("prefix caching and FP8 require paged-tp")
     warmup_count = 2 if args.backend == 'paged-tp' else 0
-    candidates = load_prompts(args.model, args.dataset, args.requests + warmup_count)
+    candidates = load_prompts(args.model, args.dataset, args.requests + warmup_count, system_prompt)
     picks = candidates[:args.requests]
     prompts = [p for p, _ in picks]
     warmup_prompts = [p for p, _ in (candidates[args.requests:] if warmup_count else picks[:2])]
@@ -74,16 +85,18 @@ def main():
 
             engine = PagedVisualEngine(
                 args.model, tensor_parallel_size=args.gpus, max_num_seqs=args.concurrency,
-                max_model_len=2048, max_num_batched_tokens=2048, long_prefill_token_threshold=256,
+                max_model_len=max(2048, max(len(p) for p, _ in candidates) + args.output_tokens) if system_prompt else 2048, max_num_batched_tokens=2048, long_prefill_token_threshold=256,
                 enable_chunked_prefill=chunked, enforce_eager=True, distributed_port=args.port,
-                gpu_memory_utilization=.76, kv_cache_max_blocks=1024, vision_tensor_parallel=args.vision_tp,
+                gpu_memory_utilization=.76, kv_cache_max_blocks=args.kv_blocks, kv_cache_dtype=args.kv_dtype, vision_tensor_parallel=args.vision_tp,
             )
+            engine.scheduler.block_manager.enable_prefix_caching = False
             warmup = SamplingParams(temperature=0, max_tokens=3, ignore_eos=True)
             params = SamplingParams(temperature=0, max_tokens=args.output_tokens,
                                     ignore_eos=not args.stop_on_eos)
             metadata = dict(tp=args.gpus, attention_backend='flash_attn', vision_attention_backend='flash_attn' if args.vision_tp else 'sdpa',
                             vision_tp=args.gpus if args.vision_tp else 1, kv_block_size=engine.config.kvcache_block_size,
-                            kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=False,
+                            kv_blocks=engine.config.num_kvcache_blocks, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
+                            kv_page_bytes=engine.model_runner.kv_bytes_per_block,
                             max_num_batched_tokens=engine.config.max_num_batched_tokens,
                             long_prefill_token_threshold=engine.config.long_prefill_token_threshold,
                             enforce_eager=True)
@@ -97,6 +110,7 @@ def main():
             measure(engine, warmup_prompts, warmup, 2)
             engine.scheduler.num_partial_prefills = 0
             if reference is None:
+                engine.scheduler.block_manager.enable_prefix_caching = args.prefix_caching
                 engine.model_runner.reset_vision_stats()
             data = measure(engine, prompts, params, args.concurrency)
             if reference is None:

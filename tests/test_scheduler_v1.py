@@ -367,3 +367,17 @@ def test_whole_prefill_waits_for_budget_without_splitting():
     assert prefill and batch == [first]
     assert first.num_scheduled_tokens == 180 and second.num_scheduled_tokens == 0
     assert sched.num_partial_prefills == 0
+
+
+def test_visual_prefix_shares_complete_text_pages_only():
+    sched = scheduler(budget=700)
+    ids = [1] * 256 + [2] * 256 + [3] * 4
+    first, second = [Sequence(ids, SamplingParams(max_tokens=1)) for _ in range(2)]
+    for seq in (first, second):
+        # The visual segment starts within the second page. Identical
+        # placeholder IDs do not imply that this page has identical KV.
+        seq.prefix_cache_limit = 260
+        sched.add(seq)
+        tick(sched)
+    assert sched.block_manager.prefix_hit_tokens == 256
+    assert len(sched.block_manager.hash_to_block_id) == 1

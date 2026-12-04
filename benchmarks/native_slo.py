@@ -8,8 +8,10 @@ import random
 import sys
 import time
 
+from benchmarks.shared_prefix import add_options, read_system_prompt, system_messages
 
-def workload(path, tokenizer, count, seed, *, chat_template=False):
+
+def workload(path, tokenizer, count, seed, *, chat_template=False, system_prompt=""):
     entries = json.loads(path.read_text(encoding='utf-8'))
     random.Random(seed).shuffle(entries)
     short, long = [], []
@@ -28,7 +30,7 @@ def workload(path, tokenizer, count, seed, *, chat_template=False):
         if target is not None:
             if chat_template:
                 tokens = tokenizer.apply_chat_template(
-                    [{'role': 'user', 'content': text}], tokenize=True,
+                    system_messages(system_prompt) + [{'role': 'user', 'content': text}], tokenize=True,
                     add_generation_prompt=True, enable_thinking=False,
                 )
             target.append(tokens)
@@ -69,6 +71,8 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
     completed = 0
     ignore_eos = getattr(params, 'ignore_eos', True)
     eos_ids = getattr(engine.scheduler, 'eos_ids', getattr(engine, 'eos_ids', ()))
+    manager = getattr(engine.scheduler, "block_manager", None)
+    initial_hits = manager.prefix_hit_tokens if manager else 0
     start = time.perf_counter()
     step = 0
     steps_with_decode = 0
@@ -140,7 +144,8 @@ def measure(engine, prompts, params, concurrency, trace_steps=False):
                 output_sha256=hashlib.sha256(json.dumps(list(generated.values())).encode()).hexdigest(),
                 steps=step, pure_decode_steps=steps_with_decode,
                 partial_prefill_steps=engine.scheduler.num_partial_prefills,
-                preemptions=engine.scheduler.num_preemptions)
+                preemptions=engine.scheduler.num_preemptions,
+                prefix_hit_tokens=manager.prefix_hit_tokens - initial_hits if manager else 0)
     if trace_steps:
         data['step_trace'] = step_trace
     return data
@@ -163,20 +168,27 @@ def main():
     p.add_argument('--stop-on-eos', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--chat-template', action=argparse.BooleanOptionalAction, default=True)
     p.add_argument('--seed', type=int, default=42)
+    add_options(p, prefix_default=True)
+    p.add_argument("--kv-blocks", type=int)
     args = p.parse_args()
+    system_prompt = read_system_prompt(args)
+    if system_prompt and not args.chat_template:
+        p.error("--system-prompt-file requires chat templates")
     if min(args.requests, args.concurrency) < 2 or args.output_tokens < 2:
         p.error('require at least two requests, concurrent slots and output tokens')
     from nanovllm import LLM, SamplingParams
     from transformers import AutoTokenizer
     prompts = workload(args.dataset, AutoTokenizer.from_pretrained(args.model), args.requests, args.seed,
-                       chat_template=args.chat_template)
+                       chat_template=args.chat_template, system_prompt=system_prompt)
     context = max(2048, max(map(len, prompts)) + args.output_tokens)
     # With chunking disabled, preempted sequences must fit in one recompute step.
     opts = dict(tensor_parallel_size=args.tp, enforce_eager=True, max_model_len=context,
-                max_num_batched_tokens=context, max_num_seqs=args.concurrency,
+                max_num_batched_tokens=2048 if args.system_prompt_file and args.chunked else context, max_num_seqs=args.concurrency,
                 gpu_memory_utilization=.86, long_prefill_token_threshold=256,
-                enable_chunked_prefill=args.chunked, distributed_port=args.port)
+                enable_chunked_prefill=args.chunked, distributed_port=args.port,
+                kv_cache_dtype=args.kv_dtype, kv_cache_max_blocks=args.kv_blocks)
     engine = LLM(args.model, **opts)
+    engine.scheduler.block_manager.enable_prefix_caching = args.prefix_caching
     try:
         if args.cache_tokenizer_length:
             class FixedLengthTokenizer:
@@ -194,7 +206,9 @@ def main():
         params = SamplingParams(temperature=0, max_tokens=args.output_tokens, ignore_eos=not args.stop_on_eos)
         engine.generate([[1, 42, 513], [17, 32, 64]], SamplingParams(temperature=0, max_tokens=4, ignore_eos=True), use_tqdm=False)
         data = measure(engine, prompts, params, args.concurrency, args.trace_steps)
-        data.update(chat_template=args.chat_template, cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
+        data.update(prefix_caching=args.prefix_caching, kv_blocks=engine.config.num_kvcache_blocks,
+                    kv_page_bytes=engine.model_runner.kv_bytes_per_block,
+                    chat_template=args.chat_template, cache_tokenizer_length=args.cache_tokenizer_length, model=args.model, options=opts, seed=args.seed, concurrency=args.concurrency,
                     workload_sha256=hashlib.sha256(json.dumps(prompts).encode()).hexdigest())
         if len(prompts) >= 64 and not args.trace_steps:
             compact_rows(data)

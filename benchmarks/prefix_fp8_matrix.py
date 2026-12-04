@@ -1,0 +1,129 @@
+"""Run the matched 128-request prefix/FP8 matrix serially on four GPUs."""
+import argparse
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+from zoneinfo import ZoneInfo
+
+
+TEXT = ('../models/Qwen--Qwen3-14B', '../datasets/sharegpt/ShareGPT_V3_unfiltered_cleaned_split.json')
+VISION = ('../models/Qwen--Qwen3-VL-8B-Instruct', '../datasets/textvqa/data/validation-00000-of-00003.parquet')
+PROMPT = 'benchmarks/prompts/shared_system.txt'
+MATRIX = (
+    ('text-tp4', 'native_slo', False, 150, ('--tp', '4', '--concurrency', '32', '--cache-tokenizer-length')),
+    ('vision-tp4', 'native_vlm_slo', True, 128, ('--gpus', '4', '--concurrency', '32',
+                                               '--backend', 'paged-tp', '--chunked', 'on')),
+    ('text-pd-batch', 'pd_slo', False, 144, ('--pd-only', '--batch', '16')),
+    ('text-pd-continuous', 'pd_slo', False, 144, ('--pd-only', '--batch', '4', '--continuous',
+                                                 '--transfer-slots', '1', '--pinned-only', '--decode-capacity', '28')),
+    ('vision-pd-batch', 'pd_slo', True, 88, ('--visual', '--groups', '0', '1', '2', '3', '--pd-only',
+                                           '--batch', '8', '--transfer-slots', '1', '--pinned-only')),
+    ('vision-pd-continuous', 'pd_slo', True, 88, ('--visual', '--groups', '0', '1', '2', '3', '--pd-only',
+                                                '--batch', '4', '--continuous', '--transfer-slots', '1',
+                                                '--pinned-only', '--decode-capacity', '12')),
+    ('text-official', 'vllm_pd_slo', False, 144, ('--batch', '16')),
+    ('vision-official', 'vllm_pd_slo', True, 88, ('--visual', '--groups', '0', '1', '2', '3', '--batch', '8')),
+)
+MODES = ('bf16-off', 'bf16-prefix', 'fp8-prefix')
+MARKER = '\n## 长系统提示词与 FP8 KV 评测\n'
+
+
+def commands(output):
+    for name, module, visual, pages, args in MATRIX:
+        official = module == 'vllm_pd_slo'
+        model, dataset = VISION if visual else TEXT
+        for mode in MODES:
+            fp8 = mode.startswith('fp8')
+            # Fixed physical KV allocation for each topology, rounded in
+            # Nano pages. Official pages contain 1/16 as many tokens.
+            blocks = pages * (2 if fp8 else 1) * (16 if official else 1)
+            key = f'{name}-{mode}'
+            target = output / f'{key}.json'
+            cmd = ['../.venv-vllm/bin/python' if official else '.venv-cuda/bin/python',
+                   '-m', f'benchmarks.{module}', '--model', model, '--dataset', dataset,
+                   '--requests', '128', '--output-tokens', '512', '--system-prompt-file', PROMPT,
+                   '--no-prefix-caching' if mode == 'bf16-off' else '--prefix-caching',
+                   '--kv-dtype', 'fp8' if fp8 else 'auto',
+                   '--kv-pages' if official else '--kv-blocks', str(blocks),
+                   '--output', str(target), *args]
+            if official:
+                cmd.extend(('--max-model-len', '4096'))
+            batch = int(args[args.index('--batch') + 1]) if '--batch' in args else None
+            yield key, target, cmd, batch, official
+
+
+def completed(path):
+    if not path.exists():
+        return False
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        return False
+    return data.get('requests') == 128 and all(run['requests'] == 128 for run in data.get('modes', {}).values())
+
+
+def update_progress(path, base, status, output):
+    stamp = datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d %H:%M:%S')
+    done = sum(state == '完成' for _, state in status.values())
+    rows = [f'| {key} | {count}/128 | {state} |' for key, (count, state) in status.items()]
+    summary = (f'\n更新于 {stamp}（北京时间）。每组 128 条、全局并发上限 32、输出上限 512 token。\n\n'
+               f'已完成 {done}/{len(status)} 组，确认完成 {sum(n for n, _ in status.values())} 次请求。\n\n'
+               '| 配置 | 已完成请求 | 状态 |\n| --- | ---: | --- |\n' + '\n'.join(rows)
+               + f'\n\n[本轮原始结果与运行日志](raw/{output.name}/)\n')
+    temp = path.with_suffix('.tmp')
+    temp.write_text(base + MARKER + summary)
+    temp.replace(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--match', default='.*', help='Run configurations matching this regex')
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    progress = Path('result/四卡评测运行进展.md')
+    base = progress.read_text().split(MARKER, 1)[0].rstrip() + '\n'
+    jobs = list(commands(args.output))
+    status = {key: (128, '完成') if completed(target) else (0, '等待') for key, target, *_ in jobs}
+    env = dict(os.environ, OMP_NUM_THREADS='2', NCCL_P2P_DISABLE='1', TORCHDYNAMO_DISABLE='1',
+               VLLM_USE_V1='1', VLLM_WORKER_MULTIPROC_METHOD='spawn', PYTHONUNBUFFERED='1')
+    official_env = env | {'PYTHONPATH': ':'.join(str(Path(p).resolve()) for p in
+                          ('../runs/vllm-vlm-reference/overlay', '../runs/vllm-pd/deps', '.'))}
+    batch_pattern = re.compile(r'batch (\d+)/(\d+) (?:done|complete)')
+    request_pattern = re.compile(r'(\d+)/128 requests complete')
+    update_progress(progress, base, status, args.output)
+    failed = False
+    for key, target, cmd, batch, official in jobs:
+        if not re.search(args.match, key) or completed(target):
+            continue
+        print(key, flush=True)
+        status[key] = (0, '运行中')
+        update_progress(progress, base, status, args.output)
+        seen_batches = set()
+        with target.with_suffix('.log').open('a', buffering=1) as log:
+            log.write(f'\n$ {shlex.join(cmd)}\n')
+            with subprocess.Popen(cmd, env=official_env if official else env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as run:
+                for line in run.stdout:
+                    log.write(line)
+                    previous = status[key]
+                    if batch and (match := batch_pattern.search(line)):
+                        seen_batches.add(int(match[1]))
+                        status[key] = (min(len(seen_batches) * batch, 128), '运行中')
+                    elif match := request_pattern.search(line):
+                        status[key] = (int(match[1]), '运行中')
+                    if previous != status[key]:
+                        update_progress(progress, base, status, args.output)
+                code = run.wait()
+        status[key] = (128, '完成') if code == 0 and completed(target) else (status[key][0], f'失败（退出码 {code}）')
+        update_progress(progress, base, status, args.output)
+        failed |= status[key][1] != '完成'
+    return int(failed)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

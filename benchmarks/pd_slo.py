@@ -14,6 +14,7 @@ from time import perf_counter
 import traceback
 
 from benchmarks.native_pd import receive
+from benchmarks.shared_prefix import add_options, read_system_prompt
 from benchmarks.native_slo import compact_rows, percentile, summarize, workload
 
 
@@ -21,6 +22,7 @@ def restore_sequence(scheduler, prompt, first_token, params):
     from nanovllm.engine.sequence import Sequence, SequenceStatus
 
     seq = Sequence(prompt, params)
+    seq.prefix_cache_limit = 0
     if scheduler.block_manager.allocate_slots(seq, len(prompt)) is None:
         raise RuntimeError("insufficient destination KV pages")
     seq.num_computed_tokens = len(prompt)
@@ -66,6 +68,7 @@ def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
         offset = engine._visual[request_id][2] if visual else None
         rows[request_id] = dict(index=index, offset=offset, input_tokens=len(prompts[index]))
     admission_end = perf_counter()
+    initial_hits = scheduler.block_manager.prefix_hit_tokens
     while not scheduler.is_finished():
         start = perf_counter()
         batch, is_prefill = scheduler.schedule()
@@ -103,6 +106,7 @@ def prefill(engine, ids, prompts, params, path, visual, *, acquire_slot=None):
     return dict(handoff=handoff, completed=[r for r in rows.values() if r['finished_at_prefill']],
                 trace=trace, started=started, admission_end=admission_end,
                 export_start=export_start, export_end=export_end, pages=len(pages),
+                prefix_hit_tokens=scheduler.block_manager.prefix_hit_tokens - initial_hits,
                 bytes=len(pages) * engine.model_runner.kv_bytes_per_block * engine.config.tensor_parallel_size)
 
 
@@ -199,30 +203,33 @@ def worker(pipe, devices, settings, port):
         if visual:
             from benchmarks.native_vlm_slo import load_prompts
             from nanovllm.engine.paged_vlm_engine import PagedVisualEngine
-            items = load_prompts(settings['model'], settings['dataset'], settings['requests'] + 2)
+            items = load_prompts(settings['model'], settings['dataset'], settings['requests'] + 2, settings['system_prompt'])
             prompts = [prompt for prompt, _ in items]
             workload_hash = hashlib.sha256(''.join(h for _, h in items[:-2]).encode()).hexdigest()
             engine_class = PagedVisualEngine
         else:
             from transformers import AutoTokenizer
             tokenizer = AutoTokenizer.from_pretrained(settings['model'])
-            prompts = workload(settings['dataset'], tokenizer, settings['requests'] + 2, 42, chat_template=True)
+            prompts = workload(settings['dataset'], tokenizer, settings['requests'] + 2, 42, chat_template=True,
+                               system_prompt=settings['system_prompt'])
             workload_hash = hashlib.sha256(json.dumps(prompts[:-2]).encode()).hexdigest()
             engine_class = LLM
-        max_len = 3072
+        max_len = 4096 if settings["system_prompt"] else 3072
         if max(map(len, prompts)) + settings['output_tokens'] > max_len:
-            raise ValueError('input plus output limit exceeds the shared 3072-token context')
+            raise ValueError('input plus output limit exceeds the configured context')
         engine = engine_class(
             settings['model'], tensor_parallel_size=len(devices.split(',')), distributed_port=port,
             enforce_eager=True, max_model_len=max_len, max_num_batched_tokens=2048,
             enable_chunked_prefill=True, long_prefill_token_threshold=256, max_num_seqs=settings.get('decode_capacity') or settings['batch'],
             gpu_memory_utilization=.88 if len(devices.split(',')) == 1 else .8, kv_cache_max_blocks=settings['kv_blocks'],
+            kv_cache_dtype=settings['kv_dtype'],
         )
         engine._vocab_size = len(engine.tokenizer)
         engine.scheduler.block_manager.enable_prefix_caching = False
         params = SamplingParams(temperature=0, max_tokens=settings['output_tokens'])
         warmup = SamplingParams(temperature=0, max_tokens=4, ignore_eos=True)
         colocated(engine, range(settings['requests'], settings['requests'] + 2), prompts, warmup)
+        engine.scheduler.block_manager.enable_prefix_caching = settings["prefix_caching"]
         pipe.send(('ok', dict(workload_sha256=workload_hash, kv_blocks=engine.config.num_kvcache_blocks,
                               input_lengths=[len(p) for p in prompts[:-2]],
                               kv_page_bytes=engine.model_runner.kv_bytes_per_block)))
@@ -524,6 +531,7 @@ def run_mode(pipes, batches, mode, steps_per_rank, *, pinned_slots=0, capacity=0
         traces.append(dict(batch=i, **batch))
     data = summarize(rows, seconds)
     data['output_sha256'] = hashlib.sha256(json.dumps([outputs[i] for i in sorted(outputs)]).encode()).hexdigest()
+    data['prefix_hit_tokens'] = sum(batch.get('prefill', {}).get('prefix_hit_tokens', 0) for batch in traces)
     data.update(clock_origin=origin, batches=traces, decoder_traces=decoder_traces)
     if mode != 'colocated':
         data['decode_stage_slo'] = decode_stage_slo(rows)
@@ -550,6 +558,7 @@ def main():
     parser.add_argument('--decode-capacity', type=int, default=16)
     parser.add_argument('--inflight', type=int, default=32)
     parser.add_argument('--port', type=int, default=24800)
+    add_options(parser)
     args = parser.parse_args()
     groups = [group.split(',') for group in args.groups]
     if min(args.requests, args.batch, args.output_tokens, args.kv_blocks) < 1 or (
@@ -563,6 +572,7 @@ def main():
                             or (not args.transfer_slots and not args.pd_only)):
         parser.error('continuous mode requires P/D and capacity for at least one microbatch')
     settings = vars(args).copy()
+    settings["system_prompt"] = read_system_prompt(args)
     if not args.continuous:
         settings['decode_capacity'] = None
     batches = [list(range(start, min(start + args.batch, args.requests)))
@@ -575,9 +585,9 @@ def main():
             raise ValueError('at least one microbatch exceeds Decode KV capacity')
         data = dict(model=args.model, dataset=str(args.dataset), groups=args.groups, visual=args.visual,
                     requests=args.requests, concurrency=args.inflight if args.continuous else len(groups) * args.batch, output_tokens_limit=args.output_tokens,
-                    chunked=True, visual_encoder_tp=False, max_model_len=3072, max_num_batched_tokens=2048,
-                    chunk_threshold=256, kv_block_size=256, prefix_caching=False,
-                    attention_backend='flash_attn', enforce_eager=True, **ready, modes={})
+                    chunked=True, visual_encoder_tp=False, max_model_len=4096 if settings["system_prompt"] else 3072, max_num_batched_tokens=2048,
+                    chunk_threshold=256, kv_block_size=256, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
+                    attention_backend='triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' else 'flash_attn', enforce_eager=True, **ready, modes={})
         if args.continuous:
             data.update(microbatch_size=args.batch, decode_capacity=args.decode_capacity,
                         decode_policy='continuous')

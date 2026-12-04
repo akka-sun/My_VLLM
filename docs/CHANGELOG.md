@@ -986,3 +986,14 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-11-30：增加 P/D 的 D 端输出 SLO 口径
 
 `decode_stage_slo` 从第一条 D 输出计算 ITL 和 TPOT，同时把提交至 D 首输出记作 TTFT。例：P 在 0.2 秒就绪，D 在 1.2、1.24、1.28 秒输出时，D TTFT 为 1.2 秒，D TPOT 为 40 ms/token。保留原口径，针对历史结果核对首末时间与最大间隔后重算。评测测试 11 项通过。提交标题 `bench: report decode-stage SLO for split inference`，目标分支 `origin/main`。
+
+## 2026-12-04：长提示词前缀缓存与 FP8 分页 KV
+
+为四卡文本和图文共卡及 P/D 增加前缀缓存和 FP8 KV 对照。在相同的请求样本、顺序和系统提示词下，固定每种拓扑的 KV 分配字节预算，观察前缀复用、有效容量和解码开销。
+
+- `BlockManager.get_computed_blocks` 和 `hash_blocks` 都将完整页的范围限制在 `prefix_cache_limit // block_size`，并在 `allocate_slots` 实际引用已有页时累加命中 token。例：图文视觉起始位置为 758，页大小 256，只有前 512 token 可被复用，第三页可能包含图像相关 KV。
+- `ModelRunner.allocate_kv_cache` 为 `fp8` 模式分配 `torch.float8_e4m3fn`，`transfer_float_pages` 用 `cache.view(torch.uint8)` 经原路径传输。例：同样 100 页的 KV 数据从每元素 2 字节变成 1 字节，缓冲区和记录的传输字节自动减半。
+- `Attention.forward` 在纯 Decode 调用 `fp8_attention.paged_decode`。算子按 `slots = page * PAGE + tokens % PAGE` 访问 FP8 页，按 GQA 映射 KV 头，以 FP32 在线维护最大值、归一化分母和输出累加。例：页表为 `[2, 0]`，长度 321，计算依次使用物理页 2 的 256 个位置和物理页 0 的 65 个位置。Prefill 与混合步继续使用 FlashAttention。
+- `benchmarks.prefix_fp8_matrix` 串行驱动 24 组对照，复用文本 ShareGPT 和图文 TextVQA 样本，记录轨迹、实际命中、EOS、延迟和吞吐，按批次刷新四卡进展页。例：`text-pd-continuous-fp8-prefix` 为文本 2P2D、连续接入、单锁页槽、前缀开启和 FP8。
+- 源码验证运行 `OMP_NUM_THREADS=2 .venv-cuda/bin/python -m pytest -q`，153 项通过，包括视觉前缀边界、FP8 分块 Prefill、跨页和 GQA Decode 对照。四卡实测、可比条件及剩余限制见 [四卡结果](../result/运行结果.md#长系统提示词与-fp8-kv-四卡对照)。固定单位尺度的 FP8 改变数值，输出哈希只能用于检测变化。
+- 目标分支为 `main`。提交标题为 `feat: benchmark prefix caching and direct FP8 paged decode`。

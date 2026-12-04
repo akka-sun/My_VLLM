@@ -30,7 +30,9 @@ class PagedVisualEngine(LLMEngine):
             if grid_tokens != pixels.shape[0]:
                 raise ValueError("image grid does not match the pixel patch count")
             encoding = (visual_input_key(pixels, grid), grid, tuple(pixels.shape))
-        request_id = super().add_request(ids, params, priority=priority)
+        vision_start = self.config.hf_config.vision_start_token_id
+        prefix_limit = ids.index(vision_start) if vision_start in ids else 0
+        request_id = super().add_request(ids, params, priority=priority, prefix_cache_limit=prefix_limit)
         self.model_runner.pending_visual_inputs[request_id] = inputs
         self._visual[request_id] = (axes[:, 0].tolist(), indices, int(offset.item()), *encoding)
         return request_id

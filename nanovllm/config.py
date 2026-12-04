@@ -80,10 +80,10 @@ class Config:
         if type(self.distributed_port) is not int or not 1024 <= self.distributed_port <= 65535:
             raise ValueError("distributed_port must be in [1024, 65535]")
         self.speculative_config = validate_speculative_config(self.speculative_config)
-        if self.kv_cache_dtype not in ("auto", "int8-reference"):
-            raise ValueError("kv_cache_dtype must be 'auto' or 'int8-reference'")
-        if self.kv_cache_dtype == "int8-reference" and (not self.enforce_eager or self.speculative_config):
-            raise ValueError("int8-reference KV requires eager execution without speculative decoding")
+        if self.kv_cache_dtype not in ("auto", "int8-reference", "fp8"):
+            raise ValueError("kv_cache_dtype must be 'auto', 'int8-reference', or 'fp8'")
+        if self.kv_cache_dtype != "auto" and (not self.enforce_eager or self.speculative_config):
+            raise ValueError("Quantized KV requires eager execution without speculative decoding")
         if self.speculative_config:
             if self.tensor_parallel_size != 1:
                 raise ValueError("speculative decoding currently requires tensor_parallel_size=1")
@@ -117,8 +117,8 @@ class Config:
         text_config = self.hf_config
         if getattr(self.hf_config, "model_type", None) == "qwen3_vl":
             text_config = self.hf_config.text_config
-            if self.quantization or self.kv_cache_dtype != "auto":
-                raise ValueError("paged Qwen3-VL currently requires unquantized weights and KV")
+            if self.quantization or self.kv_cache_dtype == "int8-reference":
+                raise ValueError("paged Qwen3-VL currently requires unquantized weights and BF16 or FP8 KV")
             self.hf_config.dtype = text_config.dtype
             self.enforce_eager = True
         elif self.vision_tensor_parallel:

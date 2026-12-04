@@ -161,7 +161,8 @@ class ModelRunner:
         if config.kv_cache_dtype == "int8-reference":
             int8_ids = set(range(len(layers)) if config.kv_int8_layers is None else config.kv_int8_layers)
         float_ids = [i for i in range(len(layers)) if i not in int8_ids]
-        vector_bytes = len(float_ids) * head_dim * hf_config.dtype.itemsize + len(int8_ids) * (head_dim + 4)
+        cache_dtype = torch.float8_e4m3fn if config.kv_cache_dtype == "fp8" else hf_config.dtype
+        vector_bytes = len(float_ids) * head_dim * cache_dtype.itemsize + len(int8_ids) * (head_dim + 4)
         block_bytes = 2 * self.block_size * num_kv_heads * vector_bytes
         # The temporary floating workspace is reused by successive layers.
         workspace = (config.max_num_seqs * config.max_model_len * num_kv_heads
@@ -181,7 +182,7 @@ class ModelRunner:
         self.kv_workspace_budget_bytes = workspace
         page_shape = (config.num_kvcache_blocks, self.block_size, num_kv_heads)
         if float_ids:
-            cache = torch.empty(2, len(float_ids), *page_shape, head_dim, dtype=hf_config.dtype)
+            cache = torch.empty(2, len(float_ids), *page_shape, head_dim, dtype=cache_dtype)
             for index, layer_id in enumerate(float_ids):
                 layers[layer_id].k_cache = cache[0, index]
                 layers[layer_id].v_cache = cache[1, index]
@@ -236,13 +237,13 @@ class ModelRunner:
 
     @torch.inference_mode()
     def transfer_float_pages(self, pages, path, export, packed, *, pinned=False):
-        """Transfer one TP rank's BF16/FP16 pages through a shared host file."""
-        if self.config.kv_cache_dtype != "auto":
-            raise ValueError("PD benchmark requires an unquantized cache")
+        """Transfer one TP rank's KV page bytes through a shared host file."""
+        if self.config.kv_cache_dtype == "int8-reference":
+            raise ValueError("PD benchmark does not support INT8 scale sidecars")
         layers = [module for module in self.model.modules() if hasattr(module, "k_cache")]
         count = len(pages)
         device = layers[0].k_cache.device
-        dtype = layers[0].k_cache.dtype
+        dtype = torch.uint8 if self.config.kv_cache_dtype == "fp8" else layers[0].k_cache.dtype
         shape = (len(layers), 2, count, *layers[0].k_cache.shape[1:])
         from math import prod
         if pinned:
@@ -257,8 +258,8 @@ class ModelRunner:
         if packed:
             # Stage all layers as one pinned DMA operation, then publish the host file.
             if export:
-                bundle = torch.stack([torch.stack((layer.k_cache.index_select(0, indices),
-                                                    layer.v_cache.index_select(0, indices))) for layer in layers])
+                bundle = torch.stack([torch.stack((layer.k_cache.view(dtype).index_select(0, indices),
+                                                    layer.v_cache.view(dtype).index_select(0, indices))) for layer in layers])
                 pinned = torch.empty(shape, dtype=dtype, device="cpu", pin_memory=True)
                 pinned.copy_(bundle, non_blocking=True)
                 torch.cuda.synchronize(device)
@@ -266,11 +267,12 @@ class ModelRunner:
             else:
                 bundle = host.pin_memory().to(device, non_blocking=True)
                 for layer, pair in zip(layers, bundle):
-                    layer.k_cache.index_copy_(0, indices, pair[0])
-                    layer.v_cache.index_copy_(0, indices, pair[1])
+                    layer.k_cache.view(dtype).index_copy_(0, indices, pair[0])
+                    layer.v_cache.view(dtype).index_copy_(0, indices, pair[1])
         else:
             for i, layer in enumerate(layers):
                 for kv, cache in enumerate((layer.k_cache, layer.v_cache)):
+                    cache = cache.view(dtype)
                     if export:
                         host[i, kv].copy_(cache.index_select(0, indices), non_blocking=pinned)
                     else:

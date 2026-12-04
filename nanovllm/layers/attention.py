@@ -27,6 +27,9 @@ def store_kvcache_kernel(
     key = tl.load(key_ptr + key_offsets)
     value = tl.load(value_ptr + value_offsets)
     cache_offsets = slot * D + tl.arange(0, D)
+    if k_cache_ptr.dtype.element_ty == tl.float8e4nv:
+        key = tl.clamp(key.to(tl.float32), -448., 448.)
+        value = tl.clamp(value.to(tl.float32), -448., 448.)
     tl.store(k_cache_ptr + cache_offsets, key)
     tl.store(v_cache_ptr + cache_offsets, value)
 
@@ -83,6 +86,24 @@ class Attention(nn.Module):
                 context.max_seqlen_q, context.max_seqlen_k, softmax_scale=self.scale, causal=True)
         if k_cache.numel() and v_cache.numel():
             store_kvcache(k, v, k_cache, v_cache, context.slot_mapping)
+        if k_cache.dtype == torch.float8_e4m3fn and k_cache.numel():
+            if not context.is_prefill:
+                from nanovllm.layers.fp8_attention import paged_decode
+
+                return paged_decode(q, k_cache, v_cache, context.block_tables, context.context_lens, self.scale)
+            if context.block_tables is not None:
+                if context.packed_kv_slots is None:
+                    context.packed_kv_slots = packed_cache_slots(
+                        context.block_tables, context.cu_seqlens_k, k_cache.size(1),
+                        int(context.cu_seqlens_k[-1]))
+                slots = context.packed_kv_slots
+                k, v = (cache.view(torch.uint8).flatten(0, 1).index_select(0, slots)
+                        .view(torch.float8_e4m3fn).to(q.dtype) for cache in (k_cache, v_cache))
+            else:
+                k, v = (x.clamp(-448, 448).to(torch.float8_e4m3fn).to(q.dtype) for x in (k, v))
+            return flash_attn_varlen_func(
+                q, k, v, context.cu_seqlens_q, context.cu_seqlens_k,
+                context.max_seqlen_q, context.max_seqlen_k, softmax_scale=self.scale, causal=True)
         if context.is_prefill:
             if context.block_tables is not None:
                 # Chunked/mixed batches query only new tokens but attend to

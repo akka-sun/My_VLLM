@@ -56,7 +56,7 @@ class LLMEngine:
             for p in self.ps:
                 p.join()
 
-    def add_request(self, prompt: str | list[int], sampling_params: SamplingParams, *, priority: int = 0):
+    def add_request(self, prompt: str | list[int], sampling_params: SamplingParams, *, priority: int = 0, prefix_cache_limit: int | None = None):
         if isinstance(priority, bool) or not isinstance(priority, int):
             raise ValueError("priority must be an integer")
         if priority != 0 and self.scheduler.policy != "priority":
@@ -79,6 +79,8 @@ class LLMEngine:
         if len(prompt) + sampling_params.max_tokens - 1 > capacity:
             raise ValueError("request exceeds total KV cache capacity")
         seq = Sequence(prompt, sampling_params, priority=priority)
+        if prefix_cache_limit is not None:
+            seq.prefix_cache_limit = prefix_cache_limit
         self.scheduler.add(seq)
         return seq.seq_id
 

@@ -11,11 +11,13 @@ from time import perf_counter
 import traceback
 
 from benchmarks.native_pd import receive
+from benchmarks.shared_prefix import add_options, read_system_prompt, system_messages
 from benchmarks.pd_slo import run_pipeline
 from benchmarks.native_slo import compact_rows, summarize, workload
 
 
 def load_inputs(settings):
+    system_prompt = settings.get("system_prompt", "")
     if settings['visual']:
         from PIL import Image
         import pyarrow.parquet as pq
@@ -38,17 +40,23 @@ def load_inputs(settings):
                     return_tensors='pt',
                 ).input_ids.shape[1]
                 if 64 <= tokens <= 1900:
+                    if system_prompt:
+                        messages = system_messages(system_prompt, visual=True) + messages
+                        tokens = processor.apply_chat_template(
+                            messages, tokenize=True, add_generation_prompt=True, return_dict=True,
+                            return_tensors="pt").input_ids.shape[1]
                     text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
                     prompts.append(dict(prompt=text, multi_modal_data={'image': image}))
                     lengths.append(tokens)
-                    hashes.append(hashlib.sha256(raw + row['question'].encode()).hexdigest())
+                    hashes.append(hashlib.sha256(raw + row['question'].encode() + system_prompt.encode()).hexdigest())
                 if len(prompts) == settings['requests']:
                     return prompts, lengths, hashlib.sha256(''.join(hashes).encode()).hexdigest()
         raise ValueError('not enough qualifying visual inputs')
     from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(settings['model'])
-    rows = workload(Path(settings['dataset']), tokenizer, settings['requests'], 42, chat_template=True)
+    rows = workload(Path(settings['dataset']), tokenizer, settings['requests'], 42, chat_template=True,
+                    system_prompt=system_prompt)
     return [dict(prompt_token_ids=ids) for ids in rows], [len(ids) for ids in rows], hashlib.sha256(
         json.dumps(rows).encode()).hexdigest()
 
@@ -56,6 +64,9 @@ def load_inputs(settings):
 def worker(conn, devices, role, settings, side_port):
     os.environ['CUDA_VISIBLE_DEVICES'] = devices
     os.environ['VLLM_NIXL_SIDE_CHANNEL_PORT'] = str(side_port)
+    if settings['kv_dtype'] == 'fp8':
+        # Ada's FlashAttention backend does not support FP8 KV.
+        os.environ.setdefault('VLLM_ATTENTION_BACKEND', 'TRITON_ATTN_VLLM_V1')
     try:
         import torch
         torch.set_num_threads(2)
@@ -66,8 +77,8 @@ def worker(conn, devices, role, settings, side_port):
         from vllm import __version__
         prompts, lengths, digest = load_inputs(settings)
         opts = dict(model=settings['model'], tensor_parallel_size=len(devices.split(',')), dtype='bfloat16', enforce_eager=True,
-                    max_model_len=3072, max_num_batched_tokens=2048, max_num_seqs=settings['batch'],
-                    enable_chunked_prefill=True, enable_prefix_caching=False,
+                    max_model_len=settings["max_model_len"], kv_cache_dtype=settings["kv_dtype"], max_num_batched_tokens=2048, max_num_seqs=settings['batch'],
+                    enable_chunked_prefill=True, enable_prefix_caching=settings["prefix_caching"],
                     disable_custom_all_reduce=True, gpu_memory_utilization=.88 if ',' not in devices else .8,
                     block_size=16, num_gpu_blocks_override=settings['kv_pages'],
                     kv_transfer_config=KVTransferConfig(kv_connector='NixlConnector', kv_role='kv_both'))
@@ -124,7 +135,10 @@ def worker(conn, devices, role, settings, side_port):
                         steps=steps, rows=list(rows.values()))
 
         drain(range(min(2, len(prompts))), 'warmup', True)
-        conn.send(('ok', {'workload_sha256':digest, 'vllm_version':__version__}))
+        if settings['prefix_caching']:
+            engine.reset_prefix_cache()
+        conn.send(('ok', {'workload_sha256':digest, 'vllm_version':__version__,
+                          'attention_backend':os.environ.get('VLLM_ATTENTION_BACKEND', 'auto')}))
         while True:
             items = conn.recv()
             if items is None:
@@ -147,7 +161,10 @@ def main():
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
     parser.add_argument('--kv-pages', type=int, default=3296)
+    add_options(parser, official=True)
     args = parser.parse_args()
+    settings = vars(args).copy()
+    settings["system_prompt"] = read_system_prompt(args)
     if min(args.requests, args.batch, args.output_tokens, args.kv_pages) < 1:
         parser.error('request count, microbatch size and output limit must be positive')
     groups = [group.split(',') for group in args.groups]
@@ -161,7 +178,7 @@ def main():
             side = 'prefill' if index == 0 else 'decode'
             port = 24850 + 10 * index
             conn, child = ctx.Pipe()
-            process = ctx.Process(target=worker, args=(child, devices, side, vars(args), port))
+            process = ctx.Process(target=worker, args=(child, devices, side, settings, port))
             process.start()
             child.close()
             peers.append((conn, process))
@@ -200,7 +217,8 @@ def main():
                 matches += tokens[:1] == src['ids']
                 generated[row['index']] = tokens
                 row.update(batch=batch, submit=submitted[batch], prefill_first=src['tokens_ready'][0],
-                           remote_pages=len(src['transfer']['remote_block_ids']))
+                           remote_pages=len(src['transfer']['remote_block_ids']),
+                           prefill_cached_tokens=src['cached_tokens'])
                 rows.append(row)
             phase_records.append(record)
         seconds = perf_counter()-started
@@ -208,7 +226,7 @@ def main():
         result = summarize(rows, seconds)
         result.update(model=args.model, dataset=args.dataset, chunked=True, groups=args.groups, tp=len(groups[0]),
                       concurrency=len(groups)*args.batch, cap=args.output_tokens, connector='NixlConnector',
-                      nixl_version='0.6.1', kv_page_tokens=16, kv_pages=args.kv_pages, **ready[0],
+                      prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype, nixl_version='0.6.1', kv_page_tokens=16, kv_pages=args.kv_pages, **ready[0],
                       first_token_matches=matches, batches=phase_records,
                       output_sha256=hashlib.sha256(json.dumps([generated[i] for i in sorted(generated)]).encode()).hexdigest())
         compact_rows(result)
