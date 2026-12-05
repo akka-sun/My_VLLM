@@ -1,0 +1,2315 @@
+{
+  "task": "textvqa",
+  "model": "../models/Qwen--Qwen3-VL-8B-Instruct",
+  "dataset": "../datasets/textvqa/data/validation-00000-of-00003.parquet",
+  "kv_dtype": "fp8",
+  "requested": 128,
+  "seed": 42,
+  "score": 0.85390625,
+  "rows": [
+    {
+      "id": 34615,
+      "prediction": "$3.82",
+      "gold": [
+        "3.82",
+        "$3.32",
+        "3.82",
+        "3.82",
+        "3.82",
+        "3.82",
+        "$3.82",
+        "3.82",
+        "$3.82",
+        "$3.82"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 34653,
+      "prediction": "20",
+      "gold": [
+        "20",
+        "20",
+        "20",
+        "20",
+        "20",
+        "20 pounds",
+        "20",
+        "20",
+        "20",
+        "twenty pounds"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34656,
+      "prediction": "york",
+      "gold": [
+        "york",
+        "york",
+        "work",
+        "citi field",
+        "york",
+        "york",
+        "york",
+        "york",
+        "york",
+        "york"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34663,
+      "prediction": "coronita",
+      "gold": [
+        "coronita",
+        "coronito",
+        "coronita ",
+        "corona",
+        "corona",
+        "bubba gump",
+        "coronita ",
+        "coronita extra",
+        "coronita extra",
+        "coronita"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 34667,
+      "prediction": "marvel",
+      "gold": [
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel",
+        "marvel"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34690,
+      "prediction": "koala kare",
+      "gold": [
+        "koala kare",
+        "koala bear",
+        "koala kare",
+        "koala kare",
+        "koala kare",
+        "koala kare",
+        "koala kare",
+        "koala kare",
+        "koala kare",
+        "koala kare"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 34695,
+      "prediction": "southern homes",
+      "gold": [
+        "southern homes",
+        "southern homes",
+        "southern homes",
+        "southern homes",
+        "southern homes",
+        "southern homes",
+        "charity golf",
+        "southern homes",
+        "southern homes",
+        "southern homes"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 34716,
+      "prediction": "renaud camus",
+      "gold": [
+        "chez l'aureur",
+        "renaud camus ",
+        "renaud camus",
+        "renaud camus",
+        "renaud camus",
+        "renaud camus",
+        "renuad camus",
+        "chez l'auteur",
+        "renaud camus",
+        "renaud camus"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 34737,
+      "prediction": "winter bar",
+      "gold": [
+        "winter",
+        "water",
+        "winter bar",
+        "winter",
+        "cool running's winter",
+        "winter",
+        "winter",
+        "winter",
+        "winter",
+        "winter bar"
+      ],
+      "score": 0.6,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34744,
+      "prediction": "5:35 pm",
+      "gold": [
+        "5:43 pm",
+        "5:35",
+        "13",
+        "5:35",
+        "5:43 p.m.",
+        "5:35pm",
+        "5:35 pm",
+        "5:35",
+        "5:43",
+        "5:43"
+      ],
+      "score": 0.3,
+      "generated_tokens": 6
+    },
+    {
+      "id": 34748,
+      "prediction": "core values",
+      "gold": [
+        "core",
+        "core",
+        "core",
+        "core values",
+        "core",
+        "core values",
+        "core",
+        "core",
+        "core",
+        "core"
+      ],
+      "score": 0.6,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34763,
+      "prediction": "stix",
+      "gold": [
+        "stix",
+        "stix",
+        "stix",
+        "stix",
+        "stix",
+        "stix",
+        "stik",
+        "pringles",
+        "pringles ",
+        "pringles stix"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34765,
+      "prediction": "yes",
+      "gold": [
+        "umd",
+        "yes",
+        "umd",
+        "umd",
+        "yes",
+        "umd",
+        "umd",
+        "yes",
+        "yes",
+        "umd"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 34780,
+      "prediction": "adelsh",
+      "gold": [
+        "adlis",
+        "adelson",
+        "adelshe",
+        "adleshe",
+        "adelsh",
+        "adeish",
+        "adelsh",
+        "adelshe",
+        "adelshe",
+        "adelsh"
+      ],
+      "score": 0.9,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34791,
+      "prediction": "memory in death",
+      "gold": [
+        "memory in death",
+        "memory in death",
+        "memory in death",
+        "memory in death ",
+        "memory in death",
+        "memory in death",
+        "memory in death",
+        "memory in death",
+        "memory in death",
+        "memory in death"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 34793,
+      "prediction": "toshiba",
+      "gold": [
+        "toshiba ",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "toshiba",
+        "tosiba"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34800,
+      "prediction": "la grande blanche",
+      "gold": [
+        "la grande blanche",
+        "la grande blanche",
+        "la grande blanche",
+        "la grande blanche",
+        "la grande blanche ",
+        "la grande blanche",
+        "la grande blanche",
+        "la grande blanche",
+        "la grande blanche",
+        "books"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 34808,
+      "prediction": "veterans of foreign wars of the united states",
+      "gold": [
+        "veterans of foreign wars of the united states",
+        "vfw",
+        "veterans of foreign wars of the united states",
+        "veterans of foreign wars of the united states",
+        "lake attractions",
+        "veterans of foreign wars of the united states",
+        "vfw",
+        "veterans of foreign wars",
+        "veterans of foreign wars of the united states",
+        "veterans of foreign wars of the united states"
+      ],
+      "score": 1.0,
+      "generated_tokens": 11
+    },
+    {
+      "id": 34811,
+      "prediction": "music",
+      "gold": [
+        "unanswerable",
+        "unanswerable",
+        "video",
+        "video",
+        "unanswerable",
+        "video and music notes ",
+        "college courses",
+        "a mix table",
+        "unanswerable",
+        "video"
+      ],
+      "score": 0.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 34830,
+      "prediction": "burnaby",
+      "gold": [
+        "burnaby",
+        "burnaby",
+        "burnaby",
+        "michigan",
+        "burnaby",
+        "burnaby",
+        "burbaby",
+        "burnaby",
+        "burnaby",
+        "burnaby"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34857,
+      "prediction": "ted 5000",
+      "gold": [
+        "ted 5000",
+        "ted",
+        "ted 5000",
+        "ted",
+        "ted",
+        "ted",
+        "ted",
+        "ted",
+        "the energy dectetive",
+        "ted"
+      ],
+      "score": 0.6,
+      "generated_tokens": 7
+    },
+    {
+      "id": 34887,
+      "prediction": "game time budweiser",
+      "gold": [
+        "game time budweiser",
+        "game time budweiser",
+        "game time budweiser",
+        "game time budweiser",
+        "game time  budweiser ",
+        "game time budweiser",
+        "game time budweiser",
+        "gametime",
+        "game time",
+        "game time"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 34894,
+      "prediction": "no",
+      "gold": [
+        "yes",
+        "unanswerable",
+        "answering does not require reading text in the image",
+        "yes",
+        "sort of",
+        "yes",
+        "answering does not require reading text in the image",
+        "unanswerable",
+        "unanswerable",
+        "answering does not require reading text in the image"
+      ],
+      "score": 0.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 34920,
+      "prediction": "staples",
+      "gold": [
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "staples",
+        "stap*"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 34928,
+      "prediction": "extra virgin",
+      "gold": [
+        "katari",
+        "extra virgin",
+        "katari",
+        "extra virgin olive oil",
+        "katari",
+        "extra virgin",
+        "extra virgin",
+        "extra virgin",
+        "katari",
+        "extra virgin"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34935,
+      "prediction": "saggio intorno diverse opinioni di alcuni moderni politici sopra i",
+      "gold": [
+        "saggio",
+        "i delitti e le pene",
+        "i delitti e le pene",
+        "saggio",
+        "saggio",
+        "saggio",
+        "saggio",
+        "i delitti e le pene",
+        "saggio",
+        "saggio"
+      ],
+      "score": 0.0,
+      "generated_tokens": 16
+    },
+    {
+      "id": 34936,
+      "prediction": "francescantonio pescatore",
+      "gold": [
+        "francescantonio pescatore",
+        "francescantonio pescatore",
+        "francesgantono pescatore",
+        "francescantonio pescatore",
+        "francescatinonio pescatore",
+        "francescantonio pescatore",
+        "saggio",
+        "author is f. pecatore.",
+        "saggio",
+        "francescantonio pescatore"
+      ],
+      "score": 1.0,
+      "generated_tokens": 9
+    },
+    {
+      "id": 34952,
+      "prediction": "bud light",
+      "gold": [
+        "bud light",
+        "bud light",
+        "bud light",
+        "bud light",
+        "bud light",
+        "bud light",
+        "bud light",
+        "budlight",
+        "bud light",
+        "budlight"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 34995,
+      "prediction": "bottom right",
+      "gold": [
+        "bottom right corner",
+        "bottom right of screen",
+        "bottom right",
+        "bottom right",
+        "on the bottom right side",
+        "bottom right",
+        "bottom right",
+        "bottom right",
+        "bottom right",
+        "bottom right corner"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35009,
+      "prediction": "smart",
+      "gold": [
+        "smart",
+        "smart",
+        "smart",
+        "smart",
+        "smart mart",
+        "smart",
+        "smart ",
+        "smart",
+        "smart",
+        "smart"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35031,
+      "prediction": "drama and desire",
+      "gold": [
+        "drama",
+        "drama",
+        "free",
+        "drama and desire",
+        "drama",
+        "drama",
+        "drama and desire",
+        "not a question",
+        "drama and desire",
+        "drama and design"
+      ],
+      "score": 0.9,
+      "generated_tokens": 5
+    },
+    {
+      "id": 35034,
+      "prediction": "taco bell",
+      "gold": [
+        "taco bell",
+        "taco bell ",
+        "taco bell",
+        "taco bell",
+        "taco bell",
+        "taco bell",
+        "taco bell",
+        "taco bell",
+        "taco bell",
+        "taco bell"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35037,
+      "prediction": "bus",
+      "gold": [
+        "bus",
+        "bus",
+        "bus",
+        "wah bus",
+        "bus",
+        "bus",
+        "answering does not require reading text in the image",
+        "bus",
+        "answering does not require reading text in the image",
+        "bus"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35042,
+      "prediction": "o",
+      "gold": [
+        "o",
+        "o",
+        "o",
+        "o",
+        "o",
+        "o",
+        "100",
+        "o",
+        "o",
+        "o"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35049,
+      "prediction": "yes",
+      "gold": [
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "you",
+        "yes",
+        "yes"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35051,
+      "prediction": "google",
+      "gold": [
+        "google",
+        "google",
+        "google",
+        "google",
+        "google",
+        "google",
+        "google",
+        "google",
+        "google",
+        "google"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35053,
+      "prediction": "personal finance",
+      "gold": [
+        "china",
+        "personal finance for dummies",
+        "personal finance",
+        "personal finances",
+        "personal finance",
+        "personal finance",
+        "personal finance",
+        "personal finance",
+        "personal finance",
+        "personal finance"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35059,
+      "prediction": "26",
+      "gold": [
+        "26",
+        "26",
+        "26",
+        "26",
+        "26",
+        "26",
+        "26",
+        "26",
+        "26",
+        "26"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35068,
+      "prediction": "the fajita revolution",
+      "gold": [
+        "fajita revolutioin",
+        "fajita revolution",
+        "fajita revoultion",
+        "the fajita revolution",
+        "the fajita revolution",
+        "fajita revolution",
+        "the fajita revolution",
+        "fajita revolution",
+        "fajita revolution",
+        "fajita revolution"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35071,
+      "prediction": "media cafe",
+      "gold": [
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe",
+        "media cafe ",
+        "media cafe"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35078,
+      "prediction": "no",
+      "gold": [
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes, it does",
+        "yes",
+        "answering does not require reading text in the image",
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "score": 0.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35103,
+      "prediction": "gilley's",
+      "gold": [
+        "gilley's club",
+        "gilley's",
+        "gilley's",
+        "gilley's club",
+        "gilley's club",
+        "gilley's club",
+        "gilley's",
+        "gilley's",
+        "gilley's club",
+        "gilley's"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35107,
+      "prediction": "our day onward of celebration",
+      "gold": [
+        "our day of celebration",
+        "our day",
+        "our day",
+        "our day of celebration",
+        "our day of celebration",
+        "our day of celebration",
+        "our day of celebration",
+        "our day",
+        "our day",
+        "our day of celebration"
+      ],
+      "score": 0.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35143,
+      "prediction": "yves saint laurent",
+      "gold": [
+        "int laurent",
+        "yves saint laurent",
+        "yves saint laurent",
+        "yves saint laurent",
+        "yvessaintlaurenne",
+        "yves saint laurent",
+        "yvessaintlaurent",
+        "yves saint laurent",
+        "yves saint laurent",
+        "yves saint laurent"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35144,
+      "prediction": "tocca",
+      "gold": [
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca",
+        "tocca ",
+        "tocca"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35148,
+      "prediction": "2, 3, 4",
+      "gold": [
+        "2,3,4",
+        "234",
+        "2,3,4",
+        "2, 3, 4",
+        "2, 3 and 4",
+        "2 3 4",
+        "2 3 4",
+        "2 3 4",
+        "2 3 4",
+        "2, 3, 4 "
+      ],
+      "score": 1.0,
+      "generated_tokens": 8
+    },
+    {
+      "id": 35150,
+      "prediction": "7:47 am",
+      "gold": [
+        "7:47",
+        "7:47 am",
+        "7:47 am",
+        "7:47",
+        "7:47",
+        "7:47",
+        "7:47 am",
+        "7:47 am",
+        "7:47am",
+        "7:47 am"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35154,
+      "prediction": "yes",
+      "gold": [
+        "yes",
+        "yes",
+        "yes ",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35165,
+      "prediction": "z",
+      "gold": [
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a"
+      ],
+      "score": 0.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35171,
+      "prediction": "sports plaza building",
+      "gold": [
+        "zeller tuxedos",
+        "tuxedos shop and deli",
+        "deli",
+        "zeller tuxedos and deli",
+        "gourmet deli",
+        "sports plaza, zeller tuxedos, 33 gourmet deli, sbarro",
+        "a deli",
+        "restaurants and a tuxedo shop",
+        "food shops",
+        "a tuxedo shop, office buildings, and a deli "
+      ],
+      "score": 0.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35194,
+      "prediction": "macbook",
+      "gold": [
+        "mac",
+        "macbook",
+        "apple",
+        "mac book pro",
+        "unanswerable",
+        "unanswerable",
+        "macbook pro",
+        "macbook pro",
+        "mac book",
+        "apple"
+      ],
+      "score": 0.3,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35202,
+      "prediction": "96",
+      "gold": [
+        "38",
+        "36",
+        "38",
+        "30",
+        "36",
+        "36",
+        "38",
+        "36",
+        "38",
+        "36"
+      ],
+      "score": 0.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35246,
+      "prediction": "corona",
+      "gold": [
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona",
+        "corona"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35248,
+      "prediction": "adobe illustrator",
+      "gold": [
+        "adobe",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator",
+        "adobe illustrator"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35266,
+      "prediction": "3.9% abv",
+      "gold": [
+        "unanswerable",
+        "not a question",
+        "yes",
+        "yes",
+        "not a question",
+        "not a question",
+        "yes",
+        "not a question",
+        "yes",
+        "yes"
+      ],
+      "score": 0.0,
+      "generated_tokens": 7
+    },
+    {
+      "id": 35291,
+      "prediction": "64067",
+      "gold": [
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067",
+        "64067"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35298,
+      "prediction": "00",
+      "gold": [
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00",
+        "00"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35306,
+      "prediction": "bayard",
+      "gold": [
+        "rayard",
+        "bayard",
+        "bayard",
+        "ravard",
+        "bayard",
+        "10:10",
+        "bayard",
+        "bayard",
+        "bayard",
+        "wall clock"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35329,
+      "prediction": "bristol, ct and new britain, ct",
+      "gold": [
+        "bristol, ct, new britain, ct",
+        "bristol ct, new brittain ct",
+        "bristol, ct, new briton, ct",
+        "bristol ct, new britain ct",
+        "bristol, ct and new britain, ct",
+        "bristol, ct & new britain, ct",
+        "bernol ct, new bolton ct",
+        "big lots",
+        "bristol and new britain, ct",
+        "bristol, ct and new britain, ct "
+      ],
+      "score": 0.6,
+      "generated_tokens": 11
+    },
+    {
+      "id": 35337,
+      "prediction": "united states",
+      "gold": [
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states",
+        "united states"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35342,
+      "prediction": "submariner",
+      "gold": [
+        "submariner ",
+        "submariner",
+        "unanswerable",
+        "not a question",
+        "not a question",
+        "submariner",
+        "oyster",
+        "unanswerable",
+        "rolex",
+        "submariner"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35349,
+      "prediction": "79",
+      "gold": [
+        "79",
+        "79",
+        "79",
+        "79",
+        "79",
+        "79",
+        "79",
+        "79",
+        "79",
+        "79"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35360,
+      "prediction": "im6020p",
+      "gold": [
+        "feminist",
+        "120400683",
+        "120400683",
+        "1204",
+        "120400683",
+        "120400683",
+        "unanswerable",
+        "120400683",
+        "120400683",
+        "120400683"
+      ],
+      "score": 0.0,
+      "generated_tokens": 7
+    },
+    {
+      "id": 35377,
+      "prediction": "hardcast",
+      "gold": [
+        "anvil ",
+        "hardcast",
+        "carlisle",
+        "carlisle",
+        "hardcast",
+        "carlisle",
+        "hardcast",
+        "hardcast",
+        "carlisle",
+        "carlisle"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35379,
+      "prediction": "1",
+      "gold": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "70"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35380,
+      "prediction": "imac",
+      "gold": [
+        "imac",
+        "imac",
+        "imac",
+        "imac",
+        "imac",
+        "imac",
+        "apple",
+        "imac",
+        "mac",
+        "imac"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35412,
+      "prediction": "11sep90",
+      "gold": [
+        "unanswerable",
+        "11/sep/90",
+        "11sep90",
+        "12.10.98.",
+        "unanswerable",
+        "sep 11 1990",
+        "11sep90",
+        "11sep90",
+        "unanswerable",
+        "unanswerable"
+      ],
+      "score": 0.9,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35423,
+      "prediction": "www.amfibi.no",
+      "gold": [
+        "www.amfibi.net",
+        "tunstforening",
+        "www.amfbi.no",
+        "www.amfibi.no",
+        "www.amfibi.no",
+        "www.amfibi.no",
+        "www.amfibi.no",
+        "www.amfibi.no",
+        "www.amfibi.no",
+        "www.amfibi.no"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35461,
+      "prediction": "beer",
+      "gold": [
+        "estrella galicia ",
+        "beer",
+        "estrella galicia",
+        "estrella galicia",
+        "estrella galicia beer",
+        "beer",
+        "estrella galicia",
+        "estrella galicia",
+        "estrella",
+        "estrella"
+      ],
+      "score": 0.6,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35466,
+      "prediction": "75%",
+      "gold": [
+        "75%",
+        "75%",
+        "75%",
+        "75",
+        "75",
+        "75",
+        "75",
+        "75%",
+        "75%",
+        "75%"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35467,
+      "prediction": "aug",
+      "gold": [
+        "aug",
+        "august",
+        "aug",
+        "unanswerable",
+        "unanswerable",
+        "unanswerable",
+        "unanswerable",
+        "aug",
+        "august ",
+        "unanswerable"
+      ],
+      "score": 0.9,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35521,
+      "prediction": "21",
+      "gold": [
+        "21",
+        "21",
+        "21",
+        "21",
+        "369",
+        "21 895-",
+        "895-21",
+        "21",
+        "21",
+        "21"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35530,
+      "prediction": "a conversacion",
+      "gold": [
+        "a conversacion",
+        "a conversacion",
+        "a conversacion",
+        "conversacion",
+        "conversacion",
+        "a conversacion",
+        "a conversacion",
+        "a conversacion ",
+        "a conversacion",
+        "la conversacion"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35541,
+      "prediction": "ibm",
+      "gold": [
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "ibm",
+        "second life"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35542,
+      "prediction": "chemical and engineering news",
+      "gold": [
+        "chemical and engineering news",
+        "chemical and engineering",
+        "engineering",
+        "engineering",
+        "chemical and engineering",
+        "chemical and engineering",
+        "chemical and engineering",
+        "chemical and engineering",
+        "chemical and engineering news",
+        "chemical and engineering"
+      ],
+      "score": 0.6,
+      "generated_tokens": 5
+    },
+    {
+      "id": 35548,
+      "prediction": "6",
+      "gold": [
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35624,
+      "prediction": "12",
+      "gold": [
+        "12",
+        "12",
+        "1",
+        "12",
+        "12",
+        "12",
+        "12",
+        "1",
+        "12",
+        "12"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35636,
+      "prediction": "beer",
+      "gold": [
+        "pale ale",
+        "pale ale",
+        "great lake brewing ",
+        "pale ale",
+        "beer",
+        "beer",
+        "pale ale",
+        "pale ale",
+        "great lake brewing",
+        "burning river"
+      ],
+      "score": 0.6,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35695,
+      "prediction": "6",
+      "gold": [
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "6",
+        "six",
+        "6",
+        "6",
+        "6"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35700,
+      "prediction": "s",
+      "gold": [
+        "s",
+        "s",
+        "s",
+        "s",
+        "s",
+        "s",
+        "s",
+        "s",
+        "s",
+        "s"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35718,
+      "prediction": "2010",
+      "gold": [
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010",
+        "2010"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 35732,
+      "prediction": "eat24",
+      "gold": [
+        "eat24",
+        "eat24",
+        "eat",
+        "eat24",
+        "eat",
+        "eat24",
+        "eat24",
+        "eat24",
+        "eat24",
+        "eat24"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35742,
+      "prediction": "59",
+      "gold": [
+        "59",
+        "59",
+        "55",
+        "59",
+        "59",
+        "59",
+        "59",
+        "59",
+        "59",
+        "58"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35751,
+      "prediction": "chablis",
+      "gold": [
+        "hablis 1er cru 2002",
+        "beauregard",
+        "beauregard",
+        "hablis",
+        "beauregard",
+        "hablis 1er cru bauregard",
+        "french",
+        "beauregard",
+        "beauregard",
+        "chablis"
+      ],
+      "score": 0.3,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35763,
+      "prediction": "texas",
+      "gold": [
+        "texas",
+        "texas",
+        "texas rangers",
+        "texas",
+        "texas rangers",
+        "texas",
+        "texas",
+        "texas",
+        "texas",
+        "texas"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35784,
+      "prediction": "apple store",
+      "gold": [
+        "apple store",
+        "apple",
+        "apple store",
+        "apple store",
+        "apple store",
+        "apple store",
+        "apple",
+        "apple store",
+        "apple store",
+        "apple store"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35808,
+      "prediction": "emelec",
+      "gold": [
+        "emelec",
+        "emelec",
+        "emelec",
+        "emelec",
+        "emelec",
+        "emelec",
+        "emelec",
+        "emelec",
+        "emeleg",
+        "emelec"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35811,
+      "prediction": "19",
+      "gold": [
+        "19",
+        "19",
+        "19",
+        "19",
+        "19",
+        "19",
+        "19",
+        "19",
+        "19",
+        "19"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35834,
+      "prediction": "2994 yards",
+      "gold": [
+        "2999 yards",
+        "2994",
+        "2994",
+        "2994",
+        "2994 yards",
+        "2994 yards",
+        "2994 yards",
+        "2994 yards",
+        "2994 yards",
+        "2994 yards"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35838,
+      "prediction": "xi",
+      "gold": [
+        "xii",
+        "xii",
+        "12",
+        "12",
+        "xii",
+        "xii",
+        "xii",
+        "xii",
+        "xii",
+        "xii"
+      ],
+      "score": 0.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35849,
+      "prediction": "command",
+      "gold": [
+        "command",
+        "command",
+        "command",
+        "command",
+        "command",
+        "p",
+        "command",
+        "command",
+        "command",
+        "command"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35868,
+      "prediction": "no",
+      "gold": [
+        "answering does not require reading text in the image",
+        "no",
+        "no",
+        "answering does not require reading text in the image",
+        "answering does not require reading text in the image",
+        "no",
+        "answering does not require reading text in the image",
+        "no",
+        "no",
+        "answering does not require reading text in the image"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35889,
+      "prediction": "a leaf of the gutenberg bible",
+      "gold": [
+        "a leaf of the gutenberg bible",
+        "a leaf of the gutenberg bible",
+        "bible",
+        "a leaf of the gutenberg bible",
+        "the canturbery tales",
+        "grilled salmon",
+        "a leaf of the gutenberg bible",
+        "the gutenberg bible",
+        "a leaf of the gutenberg bible",
+        "the guetnberg bible"
+      ],
+      "score": 1.0,
+      "generated_tokens": 8
+    },
+    {
+      "id": 35902,
+      "prediction": "georgia",
+      "gold": [
+        "georgia",
+        "georgia",
+        "georgia",
+        "georgia",
+        "georgia",
+        "georgia ",
+        "georgia",
+        "georgia",
+        "georgia",
+        "georgia"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35903,
+      "prediction": "500",
+      "gold": [
+        "500",
+        "500",
+        "500",
+        "500",
+        "500",
+        "500ml",
+        "pirates",
+        "500",
+        "500",
+        "500"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35911,
+      "prediction": "49",
+      "gold": [
+        "49",
+        "49",
+        "49",
+        "forty-nine",
+        "forty-nine",
+        "49",
+        "49",
+        "forty-nine",
+        "forty-nine",
+        "forty-nine"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35912,
+      "prediction": "hemingway",
+      "gold": [
+        "ernest hemmingway",
+        "ernest heminway",
+        "hemingway",
+        "hemingway",
+        "hemingway",
+        "18:28",
+        "earnest hemingway",
+        "ernest hemingway",
+        "hemingway",
+        "ernest hemingway"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35918,
+      "prediction": "50",
+      "gold": [
+        "50",
+        "50",
+        "50",
+        "50",
+        "50",
+        "ferrell ",
+        "50",
+        "50",
+        "50",
+        "50"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 35929,
+      "prediction": "pineapple & canela",
+      "gold": [
+        "pineapple & canela",
+        "pineapple and canela",
+        "pineapple & canela",
+        "pineapple and canela",
+        "pineapple & canela",
+        "pineapple & canela",
+        "pineappl and canela",
+        "pineapple",
+        "pineapple and camela",
+        "pineapple and canela"
+      ],
+      "score": 1.0,
+      "generated_tokens": 6
+    },
+    {
+      "id": 35932,
+      "prediction": "chess and nazi-dom",
+      "gold": [
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom",
+        "chess and nazi-dom"
+      ],
+      "score": 1.0,
+      "generated_tokens": 7
+    },
+    {
+      "id": 35944,
+      "prediction": "office",
+      "gold": [
+        "office",
+        "office",
+        "office",
+        "office",
+        "office",
+        "office",
+        "office",
+        "office",
+        "office",
+        "office"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 35956,
+      "prediction": "grvnni",
+      "gold": [
+        "grvnni",
+        "grvnni",
+        "grvnni",
+        "grvnni",
+        "grvnni",
+        "grvnni",
+        "grvnni vs sophista sive pela",
+        "grvnni",
+        "grvnni",
+        "grvnni"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 35974,
+      "prediction": "juniors",
+      "gold": [
+        "juniours",
+        "junior's delivers juniorsbeer.com 474 9724",
+        "junior's delivers",
+        "junior's delivers",
+        "junior's",
+        "jurior's",
+        "junior's",
+        "junior's delivers",
+        "juniors",
+        "junior's delivers"
+      ],
+      "score": 0.3,
+      "generated_tokens": 4
+    },
+    {
+      "id": 35987,
+      "prediction": "top hit",
+      "gold": [
+        "top",
+        "top hit",
+        "top",
+        "top hit",
+        "top",
+        "top",
+        "top hit",
+        "top hit",
+        "preload top hit",
+        "top"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36001,
+      "prediction": "give up",
+      "gold": [
+        "give up",
+        "give up",
+        "give up",
+        "home run",
+        "give up",
+        "give up",
+        "give up",
+        "give up",
+        "give up",
+        "give up"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36004,
+      "prediction": "smith-corona",
+      "gold": [
+        "smith-corona",
+        "smith corona",
+        "smith-corona",
+        "smith corona ",
+        "smith corona portables",
+        "smith-corona portables ",
+        "smith-corona ",
+        "smith corona ",
+        "smith-corona portables",
+        "smith-corona"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 36011,
+      "prediction": "out run",
+      "gold": [
+        "out run",
+        "out run",
+        "out run",
+        "outrun",
+        "out run",
+        "outrun",
+        "outrun",
+        "out run",
+        "out run",
+        "out run"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36031,
+      "prediction": "john russell fearn's",
+      "gold": [
+        "john russell fearn",
+        "aftermath",
+        "john russell fearn",
+        "john russell fern's",
+        "john russell fearn's",
+        "john russell fearn's",
+        "aftermath",
+        "john russell ferns",
+        "aftermath",
+        "aftermath"
+      ],
+      "score": 0.6,
+      "generated_tokens": 7
+    },
+    {
+      "id": 36038,
+      "prediction": "cat",
+      "gold": [
+        "cat",
+        "cat",
+        "cat",
+        "the cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat",
+        "cat"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 36039,
+      "prediction": "look, nobody could do that. you're being...",
+      "gold": [
+        "look, nobody could do that, you're being...",
+        "look, nobody could do that. you're being ..., he did it, half new york, veidt..",
+        "look, nobody could do that, you're being.. ",
+        "\"look, nobody could do that. you're being...\", \"he did it - half new york - veidt, get rid of cat\"",
+        "answering does not require reading text in the image",
+        "look",
+        "look nobody could do that you're being.. he did it half new york",
+        "look, nobody could do that.  you're being... he did it.  half new york.  veidt get rid of cat",
+        "look nobody could do that",
+        "look,  nobody could do that. you're being he did it. half new york."
+      ],
+      "score": 0.6,
+      "generated_tokens": 12
+    },
+    {
+      "id": 36044,
+      "prediction": "1961 1966",
+      "gold": [
+        "1961 1966",
+        "1961 1966",
+        "1961 and 1964",
+        "1961, 1968",
+        "1961 1966",
+        "1961 1966",
+        "1961, 1966",
+        "1961 1966",
+        "1961, and 1966",
+        "1961 1966"
+      ],
+      "score": 1.0,
+      "generated_tokens": 10
+    },
+    {
+      "id": 36068,
+      "prediction": "711",
+      "gold": [
+        "711",
+        "711",
+        "711",
+        "711",
+        "711",
+        "711",
+        "af 63 711",
+        "711",
+        "711",
+        "711"
+      ],
+      "score": 1.0,
+      "generated_tokens": 4
+    },
+    {
+      "id": 36072,
+      "prediction": "volvo ocean race",
+      "gold": [
+        "volvo ocean race",
+        "volvo ocean race",
+        "volvo ocean race",
+        "volvo ocean race",
+        "volvo ocean race",
+        "volvo ocean race",
+        "rector",
+        "volvo ocean race",
+        "volvo ocean race",
+        "volvo ocean race"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 36095,
+      "prediction": "phoenicia, n.y.",
+      "gold": [
+        "phoenicia, n.y.",
+        "phoenicia, n. y.",
+        "phoenicia, n.y.",
+        "phoenicia, ny",
+        "phoenicia, new york",
+        "phoenicia n.y.",
+        "phoenicia, new york",
+        "phoenicia",
+        "phoenicia, n.y.",
+        "phoenicia, ny"
+      ],
+      "score": 1.0,
+      "generated_tokens": 8
+    },
+    {
+      "id": 36096,
+      "prediction": "new york",
+      "gold": [
+        "ny",
+        "new york",
+        "new york",
+        "new york",
+        "new york",
+        "new york",
+        "ny",
+        "ny",
+        "new york",
+        "ny"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36110,
+      "prediction": "crock pot",
+      "gold": [
+        "crockpot",
+        "crock pot",
+        "crockpot",
+        "crockpot",
+        "crockpot",
+        "crock pot",
+        "crock pol",
+        "crockpot",
+        "crockpot",
+        "crockpot"
+      ],
+      "score": 0.6,
+      "generated_tokens": 4
+    },
+    {
+      "id": 36118,
+      "prediction": "kenya loses 5.6 million trees daily",
+      "gold": [
+        "kenya loses 5.6 million trees daily ",
+        "kenya loses 5.6 million trees daily",
+        "kenya looses 5.6 million trees daily",
+        "2007",
+        "kenya loses 5.6 million trees daily",
+        "kenya loses 5.6 million trees daily",
+        "kenya loses 5.6 million trees daily",
+        "kenya loses 5.6 million trees daily",
+        "kenya loses 5.6 million trees daily",
+        "kenya loses 5.6 million trees daily"
+      ],
+      "score": 1.0,
+      "generated_tokens": 11
+    },
+    {
+      "id": 36120,
+      "prediction": "pharma llc",
+      "gold": [
+        "pharma",
+        "artificial jewelry ",
+        "pharmacy",
+        "unanswerable",
+        "pharma l.l.c.",
+        "pharma llc",
+        "answering does not require reading text in the image",
+        "pharma llc",
+        "pharma llc",
+        "artificial jewelry "
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 36127,
+      "prediction": "u.s. highway 40",
+      "gold": [
+        "40",
+        "u.s. highway 40",
+        "40",
+        "40",
+        "u.s. highway 40",
+        "u.s. highway 40 is shown.3",
+        "us highway 40",
+        "bob anderson",
+        "u>s> highway 40",
+        "40"
+      ],
+      "score": 0.9,
+      "generated_tokens": 8
+    },
+    {
+      "id": 36156,
+      "prediction": "mwl",
+      "gold": [
+        "mwl",
+        "mwl",
+        "nwl",
+        "mwl",
+        "mwl",
+        "mwl",
+        "mwl",
+        "kwl",
+        "mwl",
+        "mwl"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36165,
+      "prediction": "kiandra",
+      "gold": [
+        "kiandra",
+        "kiandra",
+        "kian dra",
+        "kiandra",
+        "kiandra",
+        "kiandra",
+        "kiandra",
+        "kiandra",
+        "klandra",
+        "kiandra"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36175,
+      "prediction": "white",
+      "gold": [
+        "black",
+        "black",
+        "black",
+        "white",
+        "whie",
+        "black",
+        "blue and white",
+        "black",
+        "white",
+        "vh tcr"
+      ],
+      "score": 0.6,
+      "generated_tokens": 2
+    },
+    {
+      "id": 36185,
+      "prediction": "http://hiperbarrio.org/",
+      "gold": [
+        "http://hiperbarrio.org/",
+        "hiperbarrio.org",
+        "http://hiperbarrio.org/",
+        "http://hiperbarrio.org",
+        "hiperbarrio.org",
+        "www.hiperbarrio.org",
+        "http://hiperbarrio.org",
+        "http://hiperbarrio.org/",
+        "hiper barrio",
+        "http://hiperbarrio.org/"
+      ],
+      "score": 1.0,
+      "generated_tokens": 9
+    },
+    {
+      "id": 36191,
+      "prediction": "1997",
+      "gold": [
+        "1997",
+        "1997",
+        "1997",
+        "1997 of 3600",
+        "1997 ",
+        "1997",
+        "1997 of 3600",
+        "1997",
+        "1997 out of 3600",
+        "1997"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 36250,
+      "prediction": "iriver",
+      "gold": [
+        "iriver",
+        "ipvar",
+        "iriver",
+        "iriver",
+        "iriver",
+        "iriver",
+        "iriver",
+        "iriver",
+        "iriver",
+        "iriver"
+      ],
+      "score": 1.0,
+      "generated_tokens": 3
+    },
+    {
+      "id": 36252,
+      "prediction": "free",
+      "gold": [
+        "free",
+        "free",
+        "as close tgo free as it can be",
+        "free",
+        "being free",
+        "free",
+        "as close to free as it can be",
+        "free",
+        "free",
+        "free"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    },
+    {
+      "id": 36254,
+      "prediction": "2011",
+      "gold": [
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011",
+        "2011"
+      ],
+      "score": 1.0,
+      "generated_tokens": 5
+    },
+    {
+      "id": 36259,
+      "prediction": "edge",
+      "gold": [
+        "edge",
+        "edge",
+        "edge",
+        "edge",
+        "edge",
+        "edge: the future of interactive entertainment",
+        "edge",
+        "edge",
+        "edge",
+        "the world's 50 greatest videogame developers"
+      ],
+      "score": 1.0,
+      "generated_tokens": 2
+    }
+  ]
+}

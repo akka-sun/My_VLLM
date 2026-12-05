@@ -1,0 +1,1035 @@
+{
+  "task": "mmlu",
+  "model": "../models/Qwen--Qwen3-14B",
+  "dataset": "../datasets/mmlu/all/test-00000-of-00001.parquet",
+  "kv_dtype": "fp8",
+  "requested": 128,
+  "seed": 42,
+  "score": 0.71875,
+  "rows": [
+    {
+      "id": 106,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. Epigastric**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 409,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. Normative, Descriptive",
+      "generated_tokens": 8
+    },
+    {
+      "id": 434,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. Social Contract**",
+      "generated_tokens": 7
+    },
+    {
+      "id": 488,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. stamina.",
+      "generated_tokens": 5
+    },
+    {
+      "id": 520,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. Oliguria is a",
+      "generated_tokens": 8
+    },
+    {
+      "id": 525,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. the components of the electron",
+      "generated_tokens": 8
+    },
+    {
+      "id": 711,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. Less than 30%",
+      "generated_tokens": 8
+    },
+    {
+      "id": 750,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. the cytoplasm.",
+      "generated_tokens": 8
+    },
+    {
+      "id": 916,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. Arsenic-doped",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1084,
+      "prediction": "B",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**B. 5**\n\n**Explanation",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1139,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. II only**\n\n### Explanation",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1169,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. I and II only**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1291,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. II and IV**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1307,
+      "prediction": "C",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**C. slightly more than 2",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1424,
+      "prediction": "B",
+      "gold": "D",
+      "score": 0.0,
+      "response": "**B. 10%**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1519,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 1535,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 1584,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. increase.**",
+      "generated_tokens": 7
+    },
+    {
+      "id": 1654,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. continue in its present orbit",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1674,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. 20 years.",
+      "generated_tokens": 8
+    },
+    {
+      "id": 1679,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. radiation.**",
+      "generated_tokens": 7
+    },
+    {
+      "id": 1824,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. 1 x 1",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2045,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. Eddy current losses**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2286,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. 6 subjects**\n\n**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2547,
+      "prediction": "C",
+      "gold": "D",
+      "score": 0.0,
+      "response": "**C. Invalid. Counterexample when",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2615,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "A. 26%",
+      "generated_tokens": 7
+    },
+    {
+      "id": 2664,
+      "prediction": "C",
+      "gold": "B",
+      "score": 0.0,
+      "response": "C. 2.80%",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2677,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. The fires remove dead and",
+      "generated_tokens": 8
+    },
+    {
+      "id": 2803,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. H+ would increase inside",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3150,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. 3.66",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3257,
+      "prediction": "D",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 3432,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. Religious toleration should be",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3527,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "D. Millet",
+      "generated_tokens": 5
+    },
+    {
+      "id": 3582,
+      "prediction": "B",
+      "gold": "C",
+      "score": 0.0,
+      "response": "B. a territorial dispute.",
+      "generated_tokens": 7
+    },
+    {
+      "id": 3598,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. Spain",
+      "generated_tokens": 4
+    },
+    {
+      "id": 3611,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. atmospheric pressure**",
+      "generated_tokens": 7
+    },
+    {
+      "id": 3657,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. It limits the dangers of",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3733,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. oversight of executive branch agencies",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3752,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. the franking privilege**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 3811,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. economic issues",
+      "generated_tokens": 5
+    },
+    {
+      "id": 3814,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. Fifty-one percent",
+      "generated_tokens": 6
+    },
+    {
+      "id": 4010,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. job training programs.**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4012,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. The capital account**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4333,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. 2**\n\nExplanation:",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4374,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**D. 91**\n\n---",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4386,
+      "prediction": "A",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**A. 38**\n\n**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4422,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. $\\frac{1}{",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4506,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. all barriers to entry**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4552,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. A progressive tax system**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4554,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. A government subsidy.**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4557,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. I and II.**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 4741,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 4803,
+      "prediction": "C",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**C. Increased voltage and decreased resistance",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5168,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. superego**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5313,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. sympathetic nervous system**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5514,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. Eight percent of those who",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5574,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. Dialysis center: Type",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5635,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 5820,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 5881,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. apartheid.",
+      "generated_tokens": 5
+    },
+    {
+      "id": 5925,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. Rulers derived legitimacy for",
+      "generated_tokens": 8
+    },
+    {
+      "id": 5977,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. A growing dependence on trade",
+      "generated_tokens": 8
+    },
+    {
+      "id": 6065,
+      "prediction": "C",
+      "gold": "A",
+      "score": 0.0,
+      "response": "C. Persia's location sat astr",
+      "generated_tokens": 8
+    },
+    {
+      "id": 6201,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. Men are more systematic than women",
+      "generated_tokens": 8
+    },
+    {
+      "id": 6216,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 6224,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. The brain",
+      "generated_tokens": 5
+    },
+    {
+      "id": 6227,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "A. Activities of Daily Living",
+      "generated_tokens": 7
+    },
+    {
+      "id": 6572,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. The principles of natural law",
+      "generated_tokens": 8
+    },
+    {
+      "id": 6873,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 6912,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**D. False, True**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 6924,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**D. False, True**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 7359,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. It is more common in",
+      "generated_tokens": 8
+    },
+    {
+      "id": 7428,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. Jupiter**",
+      "generated_tokens": 6
+    },
+    {
+      "id": 7527,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. progressive**",
+      "generated_tokens": 6
+    },
+    {
+      "id": 7573,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. Pinch hitter**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 8279,
+      "prediction": "D",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**D. Neither A nor B**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 8751,
+      "prediction": "B",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**B. Wrong, Not wrong**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 8785,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. Wrong, Not wrong**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 8928,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. Not wrong, Not wrong",
+      "generated_tokens": 8
+    },
+    {
+      "id": 8935,
+      "prediction": "B",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**B. Wrong, Not wrong**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9044,
+      "prediction": "B",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**B. Wrong, Not wrong**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9125,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. Not wrong, Not wrong",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9195,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. Wrong, Not wrong**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9459,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 9654,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 9674,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. Obesity**",
+      "generated_tokens": 6
+    },
+    {
+      "id": 9863,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "A. what is considered complete happiness",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9891,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. there are objective principles for",
+      "generated_tokens": 8
+    },
+    {
+      "id": 9980,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "C. a moral sense that is universal",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10133,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. China.",
+      "generated_tokens": 5
+    },
+    {
+      "id": 10299,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. Uruk, 10",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10403,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. The procedures to be applied",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10415,
+      "prediction": "B",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**B. $10,0",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10476,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. Lower Lower**\n\n**Explanation",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10485,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. $660,",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10617,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. 9.6 percent",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10647,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. Yes, because when the",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10834,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. Yes, because the team",
+      "generated_tokens": 8
+    },
+    {
+      "id": 10980,
+      "prediction": "D",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**D. inadmissible, because",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11087,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. The testimony is admissible",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11199,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. No, because the planned",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11216,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. Yes, because the written",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11274,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. By limiting the amount to",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11438,
+      "prediction": "A",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**A. improper, because it is",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11490,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. admissible as former testimony",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11498,
+      "prediction": "C",
+      "gold": "D",
+      "score": 0.0,
+      "response": "**C. excluded as lacking any prob",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11543,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. The trial attorney failed to",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11731,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. the son's succeeding,",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11946,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. admissible for impeachment purposes",
+      "generated_tokens": 8
+    },
+    {
+      "id": 11955,
+      "prediction": "B",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**B. The jurisdiction requires the killing",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12066,
+      "prediction": "A",
+      "gold": "C",
+      "score": 0.0,
+      "response": "**A. grant relief, because the",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12135,
+      "prediction": "A",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**A. lose, because the daughter",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12149,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "**D. unconstitutional, as a discriminatory",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12432,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A. amyotrophic lateral sclerosis",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12509,
+      "prediction": "C",
+      "gold": "A",
+      "score": 0.0,
+      "response": "**C. a special diet.**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12588,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. Obedience**",
+      "generated_tokens": 8
+    },
+    {
+      "id": 12665,
+      "prediction": "A",
+      "gold": "A",
+      "score": 1.0,
+      "response": "**A**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 12713,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D. useful for promoting an egal",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13189,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "**D**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 13202,
+      "prediction": "D",
+      "gold": "B",
+      "score": 0.0,
+      "response": "D",
+      "generated_tokens": 2
+    },
+    {
+      "id": 13223,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. All of these options.",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13261,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C**",
+      "generated_tokens": 4
+    },
+    {
+      "id": 13464,
+      "prediction": "C",
+      "gold": "B",
+      "score": 0.0,
+      "response": "C. their choices are constrained by structural",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13588,
+      "prediction": "C",
+      "gold": "C",
+      "score": 1.0,
+      "response": "**C. grammar, technical, and",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13666,
+      "prediction": "A",
+      "gold": "C",
+      "score": 0.0,
+      "response": "A. It encourages the use of tariffs",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13809,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "**B. Induces apoptosis via cas",
+      "generated_tokens": 8
+    },
+    {
+      "id": 13885,
+      "prediction": "B",
+      "gold": "B",
+      "score": 1.0,
+      "response": "B. Submission",
+      "generated_tokens": 4
+    },
+    {
+      "id": 14013,
+      "prediction": "D",
+      "gold": "D",
+      "score": 1.0,
+      "response": "D. tafsir",
+      "generated_tokens": 6
+    }
+  ]
+}

@@ -1006,3 +1006,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 - 复测使用 `--nano-page-size 16 --native-only`。每个路径以原 KV 显存字节数换算新页数，输出和 SLO 口径沿用上轮。[结果](../result/运行结果.md#nano-vllm-16-token-kv-页与前缀缓存复测)
 - 首轮诊断发现块表宽度为 Triton 编译常量。改为运行时参数，避免序列增长时因表宽变化编译。16-token 页调优采用 BF16 64-token tile 和 FP8 128-token tile。初测文件保留在独立目录，正式复测从统一修正版本开始。
 - 目标分支 `main`。主体提交标题为 `feat: use 16-token KV pages and reuse decode prefixes`。
+
+## 2026-12-05：FP8 KV 准确率配对抽测
+
+新增 `benchmarks.kv_accuracy`，以相同题号和贪心配置比较 BF16 与 FP8 KV。MMLU 提取首个选项字母，例如 `**A. Epigastric**` 解析为 A。TextVQA 以归一化后的留一共识评分，例如预测 two 和标注 2 匹配。四组共 512 条完成，MMLU 从 93/128 变为 92/128，TextVQA 共识分从 84.92% 变为 85.39%。提交标题为 `bench: add paired BF16 and FP8 KV accuracy evaluation`，目标分支为 `main`。
