@@ -339,7 +339,10 @@ def stages(settings, devices):
     try:
         for rank, group in enumerate(devices):
             parent, child = ctx.Pipe()
-            process = ctx.Process(target=worker, args=(child, group, settings, settings['port'] + rank))
+            stage_settings = settings
+            if rank and settings.get('pd_only') and settings.get('prefill_prefix_only'):
+                stage_settings = settings | {'prefix_caching': False}
+            process = ctx.Process(target=worker, args=(child, group, stage_settings, settings['port'] + rank))
             process.start()
             child.close()
             peers.append((parent, process))
@@ -605,6 +608,7 @@ def main():
     parser.add_argument('--output-tokens', type=int, default=512)
     parser.add_argument('--groups', nargs='+', default=('0,1', '2,3'))
     parser.add_argument('--pd-only', action='store_true')
+    parser.add_argument('--prefill-prefix-only', action='store_true')
     parser.add_argument('--kv-blocks', type=int)
     parser.add_argument('--transfer-slots', type=int, nargs='+',
                         help='Run a shared-memory baseline and the listed pinned slot counts')
@@ -628,6 +632,8 @@ def main():
     if args.continuous and (args.decode_capacity < args.batch or args.inflight < args.batch
                             or (not args.transfer_slots and not args.pd_only)):
         parser.error('continuous mode requires P/D and capacity for at least one microbatch')
+    if args.prefill_prefix_only and not (args.pd_only and args.prefix_caching):
+        parser.error('--prefill-prefix-only requires --pd-only and --prefix-caching')
     settings = vars(args).copy()
     settings["system_prompt"] = read_system_prompt(args)
     if not args.continuous:
@@ -643,7 +649,8 @@ def main():
         data = dict(model=args.model, dataset=str(args.dataset), groups=args.groups, visual=args.visual,
                     requests=args.requests, concurrency=args.inflight if args.continuous else len(groups) * args.batch, output_tokens_limit=args.output_tokens,
                     chunked=True, visual_encoder_tp=False, max_model_len=4096 if settings["system_prompt"] else 3072, max_num_batched_tokens=2048,
-                    chunk_threshold=256, kv_block_size=args.kv_page_size, prefix_caching=args.prefix_caching, kv_dtype=args.kv_dtype,
+                    chunk_threshold=256, kv_block_size=args.kv_page_size, prefix_caching=args.prefix_caching,
+                    prefill_prefix_only=args.prefill_prefix_only, kv_dtype=args.kv_dtype,
                     attention_backend='triton_decode_flash_attn_prefill' if args.kv_dtype == 'fp8' or args.kv_page_size == 16 else 'flash_attn', enforce_eager=True, **ready, modes={})
         if args.continuous:
             data.update(microbatch_size=args.batch, decode_capacity=args.decode_capacity,

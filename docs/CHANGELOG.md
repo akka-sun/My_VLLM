@@ -1010,3 +1010,9 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 ## 2026-12-05：FP8 KV 准确率配对抽测
 
 新增 `benchmarks.kv_accuracy`，以相同题号和贪心配置比较 BF16 与 FP8 KV。MMLU 提取首个选项字母，例如 `**A. Epigastric**` 解析为 A。TextVQA 以归一化后的留一共识评分，例如预测 two 和标注 2 匹配。四组共 512 条完成，MMLU 从 93/128 变为 92/128，TextVQA 共识分从 84.92% 变为 85.39%。提交标题为 `bench: add paired BF16 and FP8 KV accuracy evaluation`，目标分支为 `main`。
+
+## 2026-12-05：文本与图文 P/D 逐项消融入口
+
+新增 `benchmarks.pd_ablation`，以固定的样本和系统提示词启动 19 组对照。早期 2P2D 整批共享内存路径先和 TP4 比较，再逐步引入单锁页槽、微批 4、连续接入、16-token 页、P 端前缀、D 端前缀和 FP8。图文额外比较连续接入的 2P2D 与 1P3D。使用 `pd_slo --prefill-prefix-only` 时，P 可复用已有页，D 会导入完整页。结果同时记录完整流和 D 内联合 SLO，并各自附加 TTFT 门槛。
+
+已核对 19 个不同的输出目标并通过 Python 编译检查。四卡队列已启动，逐组数据见 [结果目录](../result/raw/2026-12-05-pd-ablation/)。提交标题为 `bench: launch incremental P/D ablations`，目标分支为 `main`。
