@@ -1016,3 +1016,7 @@ CUDA 测试 135 项通过。RTX 4090 单卡同负载、同 192 页，三轮中�
 新增 `benchmarks.pd_ablation`，以固定的样本和系统提示词启动 19 组对照。早期 2P2D 整批共享内存路径先和 TP4 比较，再逐步引入单锁页槽、微批 4、连续接入、16-token 页、P 端前缀、D 端前缀和 FP8。图文额外比较连续接入的 2P2D 与 1P3D。使用 `pd_slo --prefill-prefix-only` 时，P 可复用已有页，D 会导入完整页。结果同时记录完整流和 D 内联合 SLO，并各自附加 TTFT 门槛。
 
 已核对 19 个不同的输出目标并通过 Python 编译检查。四卡队列已启动，逐组数据见 [结果目录](../result/raw/2026-12-05-pd-ablation/)。提交标题为 `bench: launch incremental P/D ablations`，目标分支为 `main`。
+
+## 2026-12-05：补充项目介绍与面试问答
+
+新增 [项目介绍与面试问答](项目介绍与面试问答.md)，围绕图文原生 TP4、锁页 KV 中转、连续接入、双端前缀复用、FP8 分页 Decode 编写 STAR 讲法及技术追问。现有代码讲解文件补充入口。文档区分完整流与 D 内 SLO，并列出固定配置的相邻消融。例如固定微批 4 和锁页槽，只改变整批或连续接入，再比较同时带 TTFT 门槛的 D 内达标数。核对阶段耗时、结果表、准确率记录和相对链接。目标分支为 `main`，提交标题为 `docs: add Nano-vLLM project interview guide`。

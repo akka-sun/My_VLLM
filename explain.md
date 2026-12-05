@@ -693,3 +693,7 @@ vLLM 可在适用拓扑使用自定义 AllReduce，以及按消息和拓扑选�
 `PagedQwen3VL` 先在 GPU 0 用 Transformers 视觉塔和 SDPA 逐请求编码，广播图像 embedding 和 DeepStack 特征给语言 TP ranks。调度步按输入区间切片，写入相应的视觉占位位置。语言模型使用三轴 M-RoPE，并把 DeepStack 特征加到前几层的对应位置。例如图像 token 跨越分块边界时，两步分别处理各自的视觉 token 区间。请求存续期间可复用已编码的视觉特征。
 
 官方 vLLM 0.11.0 本轮以 `mm_encoder_tp_mode=weights` 运行，可在多模态 worker 中将调度到的同类图像合批，对视觉塔支持 TP 的投影做多卡权重分片，并按多模态哈希管理 encoder cache。随后同样按视觉位置合并 embedding 和注入 DeepStack。两轮没有进行视觉编码单项消融。 [官方模型实现](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/model_executor/models/qwen3_vl.py) · [官方 V1 worker](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/v1/worker/gpu_model_runner.py)
+
+## 四卡推理项目面试讲解
+
+[项目介绍与面试问答](docs/项目介绍与面试问答.md) 按请求路径串起图文 TP4、P/D 交接、Decode 步间接入、双端前缀和 FP8 分页 Decode，并给出相邻消融的基线与引用口径。
